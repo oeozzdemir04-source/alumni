@@ -1,23 +1,29 @@
 <%- include('../partials/header', { active: 'jobs', title: job.title }) %>
 <main class="page narrow">
-  <div class="eyebrow">Job Posting #<%= job.id %></div>
-  <h1><%= job.title %></h1>
-  <div class="muted" style="margin-bottom: 20px;">
-    <strong><%= job.company %></strong> &middot; <%= job.city || 'Remote / Unspecified' %>
-    <% if (job.user_id) { %> &middot; Posted by Alumni #<%= job.user_id %><% } %>
+  <div class="eyebrow">Job Posting #<%= job.id %> &middot; <%= job.city || 'Remote / Unspecified' %></div>
+  <h1 style="font-size: 32px;"><%= job.title %></h1>
+  
+  <div style="display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14.5px; margin-bottom: 24px;">
+    <span>Company: <strong style="color: var(--ink);"><%= job.company %></strong></span>
+    <span>&middot;</span>
+    <span>Location: <strong><%= job.city || 'Remote' %></strong></span>
+    <% if (job.user_id) { %>
+      <span>&middot;</span>
+      <span>Posted by Alumnus #<%= job.user_id %></span>
+    <% } %>
   </div>
 
   <% if (job.description) { %>
-    <div class="facts" style="padding: 16px 20px; line-height: 1.6; font-size: 15px; margin-bottom: 24px;">
+    <div class="facts" style="padding: 24px; line-height: 1.7; font-size: 15px; white-space: pre-wrap; margin-bottom: 28px;">
       <%= job.description %>
     </div>
   <% } %>
 
   <div class="actions">
-    <a class="btn btn-fill" href="/jobs/<%= job.id %>/edit">Edit</a>
-    <a class="btn btn-line" href="/jobs">All job postings</a>
+    <a class="btn btn-fill" href="/jobs/<%= job.id %>/edit">Edit Posting</a>
+    <a class="btn btn-line" href="/jobs">&larr; All Job Postings</a>
     <form class="inline" method="post" action="/jobs/<%= job.id %>/delete">
-      <button type="submit" class="btn btn-danger">Delete</button>
+      <button type="submit" class="btn btn-danger" onclick="return confirm('Permanently remove this job opportunity?')">Delete Posting</button>
     </form>
   </div>
 </main>

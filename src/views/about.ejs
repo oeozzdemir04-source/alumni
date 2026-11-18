@@ -1,18 +1,37 @@
 <%- include('partials/header', { active: 'about', title: 'About' }) %>
 <main class="page narrow">
-  <div class="eyebrow">About</div>
-  <h1>About this system</h1>
+  <div class="eyebrow">Institutional Overview</div>
+  <h1>About the Alumni Network</h1>
   <p class="lead">
-    The Alumni Tracking System keeps a register of graduates of Istanbul University's
-    Management Information Systems programme. It is built step by step as the project for the
-    Web Programming course.
+    The Alumni Tracking System catalogs and empowers graduates of Istanbul University's
+    Management Information Systems (MIS) programme. Built incrementally as part of the YBSB3001 Web Programming curriculum.
   </p>
+
   <dl class="facts">
-    <div><dt>Course</dt><dd>YBSB3001 Web Programming</dd></div>
-    <div><dt>Server</dt><dd>Node.js with Express</dd></div>
-    <div><dt>Data</dt><dd>In memory for now, PostgreSQL planned</dd></div>
-    <div><dt>Runs with</dt><dd>docker compose up</dd></div>
+    <div><dt>Institution</dt><dd>Istanbul University &middot; Faculty of Economics</dd></div>
+    <div><dt>Department</dt><dd>Management Information Systems (YBSB3001)</dd></div>
+    <div><dt>Backend</dt><dd>Node.js 22 &middot; Express Framework</dd></div>
+    <div><dt>Database</dt><dd>PostgreSQL 16 with connection pooling</dd></div>
+    <div><dt>Architecture</dt><dd>Model-View-Controller (MVC) + Middleware Pipeline</dd></div>
+    <div><dt>Guardians</dt><dd>Logger, 404 Guardian, 5xx Guardian with error logging</dd></div>
+    <div><dt>Containerization</dt><dd>Docker &amp; Docker Compose</dd></div>
+    <div><dt>Design System</dt><dd>Custom tokens inspired by refero.design &amp; awesome-design-md</dd></div>
   </dl>
-  <a class="btn btn-line" href="/">Back to overview</a>
+
+  <div class="box" style="margin-top: 24px; background: var(--surface); border: 1px solid var(--border-card); border-radius: var(--radius-lg); padding: 24px;">
+    <h3 style="font-size: 18px; margin-bottom: 8px;">Technical Documentation</h3>
+    <p style="margin: 0 0 16px; color: var(--muted); font-size: 14px;">Review specifications and design standards in the repository:</p>
+    <div class="actions" style="margin-top: 0;">
+      <a class="btn btn-fill btn-small" href="/api/swagger">Swagger UI</a>
+      <a class="btn btn-line btn-small" href="https://github.com/oeozzdemir04-source/alumni/blob/main/brand.md">brand.md</a>
+      <a class="btn btn-line btn-small" href="https://github.com/oeozzdemir04-source/alumni/blob/main/DESIGN.md">DESIGN.md</a>
+      <a class="btn btn-line btn-small" href="https://github.com/oeozzdemir04-source/alumni/blob/main/dld.md">dld.md</a>
+    </div>
+  </div>
+
+  <div class="actions" style="margin-top: 24px;">
+    <a class="btn btn-line" href="/">&larr; Back to overview</a>
+    <a class="btn btn-fill" href="/users">Browse graduates</a>
+  </div>
 </main>
 <%- include('partials/footer') %>

@@ -1,11 +1,18 @@
-<form method="post" action="<%= action %>">
-  <label for="f-name">Full name</label>
-  <input id="f-name" type="text" name="name" value="<%= user.name ?? '' %>" required />
-  <label for="f-email">Email</label>
-  <input id="f-email" type="email" name="email" value="<%= user.email ?? '' %>" required />
-  <label for="f-year">Graduation year</label>
-  <input id="f-year" type="number" name="graduation_year" value="<%= user.graduation_year ?? '' %>" required />
-  <label for="f-dept">Department</label>
-  <input id="f-dept" type="text" name="department" value="<%= user.department ?? '' %>" required />
-  <button class="btn btn-fill" type="submit"><%= submit %></button>
+<form class="stack" method="post" action="<%= action %>">
+  <label for="f-name">Full Name *</label>
+  <input id="f-name" type="text" name="name" value="<%= user.name || '' %>" placeholder="e.g. Ayşe Yılmaz" required />
+
+  <label for="f-email">Email Address *</label>
+  <input id="f-email" type="email" name="email" value="<%= user.email || '' %>" placeholder="e.g. ayse@example.com" required />
+
+  <label for="f-year">Graduation Year *</label>
+  <input id="f-year" type="number" name="graduation_year" min="1950" max="2050" value="<%= user.graduation_year || '' %>" placeholder="e.g. 2022" required />
+
+  <label for="f-dept">Department *</label>
+  <input id="f-dept" type="text" name="department" value="<%= user.department || '' %>" placeholder="e.g. Management Information Systems" required />
+
+  <div class="actions" style="margin-top: 14px;">
+    <button class="btn btn-fill" type="submit"><%= submit %></button>
+    <a class="btn btn-line" href="/users">Cancel</a>
+  </div>
 </form>

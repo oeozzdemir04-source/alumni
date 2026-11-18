@@ -1,31 +1,45 @@
-<%- include('../partials/header', { active: 'users', title: 'Alumni' }) %>
+<%- include('../partials/header', { active: 'users', title: 'Alumni Directory' }) %>
 <main class="page">
   <div class="head">
     <div>
-      <div class="eyebrow">Register</div>
-      <h1>Alumni</h1>
+      <div class="eyebrow">Academic Register</div>
+      <h1>Alumni Directory</h1>
     </div>
-    <span class="muted"><%= users.length %> on record</span>
+    <span class="count-badge"><%= users.length %> Registered</span>
   </div>
 
   <% if (users.length === 0) { %>
-    <div class="empty">Nobody has been added yet. Use the form below to add the first graduate.</div>
+    <div class="empty">
+      <p style="font-size: 16px; margin: 0 0 8px;">No alumni records found.</p>
+      <p style="margin: 0; color: var(--muted);">Use the form below to register the first graduate.</p>
+    </div>
   <% } else { %>
     <div class="people">
-      <% users.forEach(u => { %>
+      <% users.forEach(u => { 
+        const initials = u.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      %>
         <article class="person">
-          <h3><%= u.name %></h3>
-          <div class="meta"><%= u.email %></div>
-          <div style="margin-bottom:12px">
-            <span class="tag">Class of <%= u.graduation_year %></span>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
+            <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--brand-light); color: var(--brand); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">
+              <%= initials %>
+            </div>
+            <div>
+              <h3 style="margin: 0;"><%= u.name %></h3>
+              <div class="meta" style="margin: 0;"><%= u.email %></div>
+            </div>
+          </div>
+
+          <div class="tags">
+            <span class="tag highlight">Class of <%= u.graduation_year %></span>
             <span class="tag"><%= u.department %></span>
             <span class="tag">#<%= u.id %></span>
           </div>
+
           <div class="ops">
-            <a class="btn btn-line btn-small" href="/users/<%= u.id %>">View</a>
+            <a class="btn btn-line btn-small" href="/users/<%= u.id %>">View Profile</a>
             <a class="btn btn-line btn-small" href="/users/<%= u.id %>/edit">Edit</a>
             <form class="inline" method="post" action="/users/<%= u.id %>/delete">
-              <button type="submit" class="btn btn-danger btn-small">Delete</button>
+              <button type="submit" class="btn btn-danger btn-small" onclick="return confirm('Are you sure you want to delete this graduate record?')">Delete</button>
             </form>
           </div>
         </article>
@@ -33,12 +47,21 @@
     </div>
   <% } %>
 
-  <h2>Add a graduate</h2>
-  <% if (errors.length) { %>
-    <div class="problem"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
-  <% } %>
-  <div class="formbox">
-    <%- include('../partials/user-form', { user: form, action: '/users', submit: 'Add graduate' }) %>
+  <div style="margin-top: 48px;">
+    <div class="eyebrow">Registration Form</div>
+    <h2>Register a New Graduate</h2>
+    <p class="lead">Add a newly graduated MIS alumnus to the central directory.</p>
+
+    <% if (errors && errors.length) { %>
+      <div class="problem">
+        <strong>Please correct the following:</strong>
+        <ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul>
+      </div>
+    <% } %>
+
+    <div class="formbox">
+      <%- include('../partials/user-form', { user: form, action: '/users', submit: 'Save Graduate Profile' }) %>
+    </div>
   </div>
 </main>
 <%- include('../partials/footer') %>

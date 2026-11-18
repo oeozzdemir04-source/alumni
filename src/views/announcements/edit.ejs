@@ -1,28 +1,35 @@
-<%- include('../partials/header', { active: 'announcements', title: 'Edit ' + (announcement.title || '') }) %>
+<%- include('../partials/header', { active: 'announcements', title: 'Edit ' + (announcement.title || 'Announcement') }) %>
 <main class="page narrow">
-  <div class="eyebrow">Announcement #<%= announcement.id %></div>
+  <div class="eyebrow">Bulletin Editor &middot; Record #<%= announcement.id %></div>
   <h1>Edit Announcement</h1>
-  <% if (errors.length) { %>
-    <div class="problem"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+  <p class="lead">Update the bulletin title, content, or publication category.</p>
+
+  <% if (errors && errors.length) { %>
+    <div class="problem">
+      <strong>Please correct the following:</strong>
+      <ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul>
+    </div>
   <% } %>
+
   <div class="formbox">
     <form class="stack" method="post" action="/announcements/<%= announcement.id %>/edit">
-      <label for="title">Title *</label>
+      <label for="title">Announcement Title *</label>
       <input id="title" name="title" value="<%= announcement.title || '' %>" required />
 
-      <label for="author">Author *</label>
+      <label for="author">Author / Organization *</label>
       <input id="author" name="author" value="<%= announcement.author || '' %>" required />
 
       <label for="category">Category</label>
       <input id="category" name="category" value="<%= announcement.category || '' %>" />
 
-      <label for="content">Content *</label>
-      <textarea id="content" name="content" rows="4" style="padding:9px 10px; border:1px solid #cfc7b8; border-radius:4px; font:inherit;" required><%= announcement.content || '' %></textarea>
+      <label for="content">Announcement Content *</label>
+      <textarea id="content" name="content" rows="6" required><%= announcement.content || '' %></textarea>
 
-      <button type="submit" class="btn btn-fill">Save changes</button>
+      <div class="actions" style="margin-top: 14px;">
+        <button type="submit" class="btn btn-fill">Save Changes</button>
+        <a class="btn btn-line" href="/announcements/<%= announcement.id %>">Cancel</a>
+      </div>
     </form>
   </div>
-  <p><a href="/announcements">&larr; Back to announcements</a></p>
 </main>
 <%- include('../partials/footer') %>
-

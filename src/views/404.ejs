@@ -1,18 +1,28 @@
 <%- include('partials/header', { active: '', title: typeof title !== 'undefined' ? title : '404 Not Found' }) %>
-<main class="page narrow">
-  <div class="eyebrow">404 Guardian</div>
-  <h1><%= typeof message !== 'undefined' ? message : 'Page Not Found' %></h1>
-  <p class="lead"><%= typeof reason !== 'undefined' ? reason : 'The requested page or route could not be found.' %></p>
+<main class="page narrow" style="text-align: center; padding-top: 60px;">
+  <div class="badge-pill" style="margin-bottom: 20px;">
+    <span class="pulse-dot" style="background: var(--brand-accent);"></span>
+    <span>404 Guardian Interceptor</span>
+  </div>
 
-  <div class="box" style="margin: 24px 0; background: var(--sand); border: 1px dashed var(--line);">
-    <p style="margin: 0; color: var(--ink);">
-      Redirecting you automatically to <a href="<%= typeof redirectUrl !== 'undefined' ? redirectUrl : '/users' %>"><strong>Alumni Directory</strong></a> in <span id="countdown" style="font-weight: 700; color: var(--brand);">5</span> seconds...
+  <div style="font-family: 'Newsreader', Georgia, serif; font-size: 80px; font-weight: 700; color: var(--brand); line-height: 1; margin-bottom: 12px;">
+    404
+  </div>
+
+  <h1 style="font-size: 32px; margin-bottom: 12px;"><%= typeof message !== 'undefined' ? message : 'Page Not Found' %></h1>
+  <p class="lead" style="margin: 0 auto 28px; max-width: 520px;">
+    <%= typeof reason !== 'undefined' ? reason : 'The requested URL or resource does not exist on this server.' %>
+  </p>
+
+  <div class="box" style="margin: 0 auto 32px; max-width: 460px; background: var(--surface); border: 1px solid var(--border-card); border-radius: var(--radius-lg); padding: 18px 24px; box-shadow: var(--shadow-sm);">
+    <p style="margin: 0; color: var(--body); font-size: 14px;">
+      Redirecting automatically to <a href="<%= typeof redirectUrl !== 'undefined' ? redirectUrl : '/users' %>" style="font-weight: 600;"><strong>Alumni Directory</strong></a> in <span id="countdown" style="font-weight: 700; color: var(--brand); font-size: 16px;">5</span> seconds...
     </p>
   </div>
 
-  <div class="actions">
-    <a class="btn btn-fill" href="<%= typeof redirectUrl !== 'undefined' ? redirectUrl : '/users' %>">Go to alumni now</a>
-    <a class="btn btn-line" href="/">Back to overview</a>
+  <div class="actions" style="justify-content: center;">
+    <a class="btn btn-fill" href="<%= typeof redirectUrl !== 'undefined' ? redirectUrl : '/users' %>">Go to Alumni Directory</a>
+    <a class="btn btn-line" href="/">Home Overview</a>
   </div>
 </main>
 

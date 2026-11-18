@@ -1,20 +1,24 @@
 <%- include('../partials/header', { active: 'announcements', title: announcement.title }) %>
 <main class="page narrow">
-  <div class="eyebrow">Announcement #<%= announcement.id %> &middot; <%= announcement.category %></div>
-  <h1><%= announcement.title %></h1>
-  <div class="muted" style="margin-bottom: 20px;">Posted by <%= announcement.author %> on <%= announcement.created_at %></div>
+  <div class="eyebrow">Bulletin #<%= announcement.id %> &middot; <%= announcement.category || 'General' %></div>
+  <h1 style="font-size: 32px;"><%= announcement.title %></h1>
   
-  <div class="facts" style="padding: 16px 20px; line-height: 1.6; font-size: 15px;">
+  <div style="display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; margin-bottom: 24px;">
+    <span>Published by <strong><%= announcement.author %></strong></span>
+    <span>&middot;</span>
+    <span><%= announcement.created_at ? new Date(announcement.created_at).toLocaleDateString() : 'Recent' %></span>
+  </div>
+  
+  <div class="facts" style="padding: 24px; line-height: 1.7; font-size: 15.5px; white-space: pre-wrap; margin-bottom: 28px;">
     <%= announcement.content %>
   </div>
 
   <div class="actions">
-    <a class="btn btn-fill" href="/announcements/<%= announcement.id %>/edit">Edit</a>
-    <a class="btn btn-line" href="/announcements">All announcements</a>
+    <a class="btn btn-fill" href="/announcements/<%= announcement.id %>/edit">Edit Bulletin</a>
+    <a class="btn btn-line" href="/announcements">&larr; All Announcements</a>
     <form class="inline" method="post" action="/announcements/<%= announcement.id %>/delete">
-      <button type="submit" class="btn btn-danger">Delete</button>
+      <button type="submit" class="btn btn-danger" onclick="return confirm('Permanently remove this announcement?')">Delete Bulletin</button>
     </form>
   </div>
 </main>
 <%- include('../partials/footer') %>
-

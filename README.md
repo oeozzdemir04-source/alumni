@@ -7,6 +7,8 @@ A backend system to track Management Information Systems (MIS) graduates of Ista
 - **Backend:** Express (Node.js 22)
 - **Database:** PostgreSQL 16 (integrated via `pg` connection pool)
 - **Containerization:** Docker & Docker Compose
+- **Brand Identity:** [brand.md](brand.md) (Brand Philosophy, Mission, Heritage Palette)
+- **Design System:** [DESIGN.md](DESIGN.md) (UI Tokens, refero.design & awesome-design-md guidelines)
 - **Data Documentation:** [dld.md](dld.md) (Data Design Documentation)
 - **Middlewares & Guardians:** Logger, 404 Guardian, 5xx Guardian (Week 06)
 
@@ -79,6 +81,15 @@ Prints every completed request to stdout:
 - Appends full stack traces with timestamps to `logs/error.logs`.
 - Returns a structured 500 response with reason to prevent leaking internals while keeping errors debuggable.
 - Test endpoint: `GET /api/test-error`.
+
+---
+
+## Brand Identity & Design System
+
+The visual language, brand values, and UI components are documented in dedicated specification files:
+
+- **[brand.md](brand.md):** Defines Istanbul University MIS heritage identity, Crimson & Slate color palette, voice & tone, and academic-industry mission.
+- **[DESIGN.md](DESIGN.md):** Implements modern design tokens inspired by **[refero.design](https://refero.design)** and curated repositories from **[VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)** (colors, elevation shadows, typography scales, buttons, forms, and cards).
 
 ---
 
@@ -202,6 +213,8 @@ alumni/
 │   ├── .gitkeep
 │   └── error.logs                       # Runtime error log destination
 ├── postman/                             # Postman collection (valid + invalid test suites)
+├── brand.md                             # Brand Identity Guidelines & Voice
+├── DESIGN.md                            # Design System Specification (refero.design inspired)
 ├── dld.md                               # Data Design Documentation & Rules
 ├── .env.example                         # Environment variable definitions
 ├── Dockerfile

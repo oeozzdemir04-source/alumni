@@ -1,27 +1,35 @@
-<%- include('../partials/header', { active: 'jobs', title: 'Edit ' + (job.title || '') }) %>
+<%- include('../partials/header', { active: 'jobs', title: 'Edit ' + (job.title || 'Job Posting') }) %>
 <main class="page narrow">
-  <div class="eyebrow">Job Posting #<%= job.id %></div>
-  <h1>Edit Job Posting</h1>
+  <div class="eyebrow">Career Portal &middot; Editor #<%= job.id %></div>
+  <h1>Edit Job Opportunity</h1>
+  <p class="lead">Update the title, requirements, or location information for this posting.</p>
+
   <% if (errors && errors.length) { %>
-    <div class="problem"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+    <div class="problem">
+      <strong>Please correct the following:</strong>
+      <ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul>
+    </div>
   <% } %>
+
   <div class="formbox">
     <form class="stack" method="post" action="/jobs/<%= job.id %>/edit">
-      <label for="title">Job Title * (Max 120 chars)</label>
+      <label for="title">Job Title * (Max 120 characters)</label>
       <input id="title" name="title" maxlength="120" value="<%= job.title || '' %>" required />
 
       <label for="company">Company *</label>
       <input id="company" name="company" value="<%= job.company || '' %>" required />
 
-      <label for="city">City (Optional)</label>
+      <label for="city">City / Workplace Mode (Optional)</label>
       <input id="city" name="city" value="<%= job.city || '' %>" />
 
       <label for="description">Job Description (Optional)</label>
-      <textarea id="description" name="description" rows="4" style="padding:9px 10px; border:1px solid #cfc7b8; border-radius:4px; font:inherit;"><%= job.description || '' %></textarea>
+      <textarea id="description" name="description" rows="6"><%= job.description || '' %></textarea>
 
-      <button type="submit" class="btn btn-fill">Save changes</button>
+      <div class="actions" style="margin-top: 14px;">
+        <button type="submit" class="btn btn-fill">Save Changes</button>
+        <a class="btn btn-line" href="/jobs/<%= job.id %>">Cancel</a>
+      </div>
     </form>
   </div>
-  <p><a href="/jobs">&larr; Back to job postings</a></p>
 </main>
 <%- include('../partials/footer') %>

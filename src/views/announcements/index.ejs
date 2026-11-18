@@ -1,31 +1,40 @@
-<%- include('../partials/header', { active: 'announcements', title: 'Announcements' }) %>
+<%- include('../partials/header', { active: 'announcements', title: 'Department Bulletins' }) %>
 <main class="page">
   <div class="head">
     <div>
-      <div class="eyebrow">Bulletin</div>
-      <h1>Announcements</h1>
+      <div class="eyebrow">Department Bulletin</div>
+      <h1>Announcements &amp; News</h1>
     </div>
-    <span class="muted"><%= announcements.length %> published</span>
+    <span class="count-badge"><%= announcements.length %> Published</span>
   </div>
 
   <% if (announcements.length === 0) { %>
-    <div class="empty">No announcements yet. Use the form below to post the first announcement.</div>
+    <div class="empty">
+      <p style="font-size: 16px; margin: 0 0 8px;">No announcements posted yet.</p>
+      <p style="margin: 0; color: var(--muted);">Use the form below to publish the first departmental notice.</p>
+    </div>
   <% } else { %>
     <div class="people">
       <% announcements.forEach(a => { %>
-        <article class="person">
-          <h3><%= a.title %></h3>
-          <div class="meta">By <%= a.author %> &middot; <%= a.created_at %></div>
-          <p style="margin: 8px 0 12px; font-size: 14px;"><%= a.content %></p>
-          <div style="margin-bottom:12px">
-            <span class="tag"><%= a.category %></span>
-            <span class="tag">#<%= a.id %></span>
+        <article class="person" style="border-left-color: var(--brand-accent);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+            <h3 style="margin: 0 0 6px;"><%= a.title %></h3>
+            <span class="tag" style="background: #fef3c7; color: #92400e; font-weight: 700; flex-shrink: 0;"><%= a.category || 'General' %></span>
           </div>
-          <div class="ops">
-            <a class="btn btn-line btn-small" href="/announcements/<%= a.id %>">View</a>
+
+          <div class="meta">
+            By <strong><%= a.author %></strong> &middot; <%= a.created_at ? new Date(a.created_at).toLocaleDateString() : 'Recent' %>
+          </div>
+
+          <p style="margin: 0 0 16px; font-size: 14.5px; color: var(--body); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+            <%= a.content %>
+          </p>
+
+          <div class="ops" style="border-top: 1px solid var(--border-card); padding-top: 12px;">
+            <a class="btn btn-line btn-small" href="/announcements/<%= a.id %>">Read Full &rarr;</a>
             <a class="btn btn-line btn-small" href="/announcements/<%= a.id %>/edit">Edit</a>
             <form class="inline" method="post" action="/announcements/<%= a.id %>/delete">
-              <button type="submit" class="btn btn-danger btn-small">Delete</button>
+              <button type="submit" class="btn btn-danger btn-small" onclick="return confirm('Delete this announcement?')">Delete</button>
             </form>
           </div>
         </article>
@@ -33,27 +42,37 @@
     </div>
   <% } %>
 
-  <h2>New Announcement</h2>
-  <% if (errors.length) { %>
-    <div class="problem"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
-  <% } %>
-  <div class="formbox">
-    <form class="stack" method="post" action="/announcements">
-      <label for="title">Title *</label>
-      <input id="title" name="title" value="<%= form.title || '' %>" required />
+  <div style="margin-top: 48px;">
+    <div class="eyebrow">Publisher</div>
+    <h2>Post a New Bulletin</h2>
+    <p class="lead">Broadcast news, events, or academic updates to the MIS alumni community.</p>
 
-      <label for="author">Author *</label>
-      <input id="author" name="author" value="<%= form.author || '' %>" required />
+    <% if (errors && errors.length) { %>
+      <div class="problem">
+        <strong>Please correct the following:</strong>
+        <ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul>
+      </div>
+    <% } %>
 
-      <label for="category">Category</label>
-      <input id="category" name="category" value="<%= form.category || '' %>" placeholder="e.g. Event, Job, General" />
+    <div class="formbox">
+      <form class="stack" method="post" action="/announcements">
+        <label for="title">Announcement Title *</label>
+        <input id="title" name="title" value="<%= form.title || '' %>" placeholder="e.g. Annual Alumni Gala 2026" required />
 
-      <label for="content">Content *</label>
-      <textarea id="content" name="content" rows="4" style="padding:9px 10px; border:1px solid #cfc7b8; border-radius:4px; font:inherit;" required><%= form.content || '' %></textarea>
+        <label for="author">Author / Organization *</label>
+        <input id="author" name="author" value="<%= form.author || '' %>" placeholder="e.g. Department Secretariat" required />
 
-      <button type="submit" class="btn btn-fill">Post announcement</button>
-    </form>
+        <label for="category">Category</label>
+        <input id="category" name="category" value="<%= form.category || '' %>" placeholder="e.g. Event, Academic, Job, General" />
+
+        <label for="content">Announcement Content *</label>
+        <textarea id="content" name="content" rows="4" placeholder="Write full bulletin details..." required><%= form.content || '' %></textarea>
+
+        <div class="actions" style="margin-top: 14px;">
+          <button type="submit" class="btn btn-fill">Publish Announcement</button>
+        </div>
+      </form>
+    </div>
   </div>
 </main>
 <%- include('../partials/footer') %>
-
