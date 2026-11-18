@@ -1,24 +1,102 @@
-<%- include('partials/header', { active: 'home' }) %>
+<%- include('partials/header', { active: 'home', title: 'Home' }) %>
 <main class="page">
-  <section class="banner">
-    <div class="eyebrow">Faculty of Economics</div>
-    <h1>Where did our graduates go?</h1>
-    <p class="lead">
-      A simple register of Management Information Systems alumni: who they are, when they graduated,
-      announcements, and career opportunities.
-    </p>
-    <div class="actions">
-      <a class="btn btn-fill" href="/users">Browse alumni</a>
-      <a class="btn btn-line" href="/announcements">Announcements</a>
-      <a class="btn btn-line" href="/jobs">Job Postings</a>
-      <a class="btn btn-line" href="/api/swagger">API Docs</a>
+  <!-- Hero Section -->
+  <section class="banner hero-banner">
+    <div class="hero-content">
+      <div class="badge-pill">
+        <span class="pulse-dot"></span>
+        <span>Istanbul University &middot; Faculty of Economics &middot; MIS</span>
+      </div>
+      <h1 class="hero-title">Where Ambition Meets Heritage</h1>
+      <p class="lead">
+        The official digital network connecting Istanbul University Management Information Systems graduates,
+        students, and academic faculty across the globe.
+      </p>
+      <div class="actions hero-actions">
+        <a class="btn btn-fill" href="/users">
+          <span>Explore Alumni</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a class="btn btn-line" href="/jobs">View Job Postings</a>
+        <a class="btn btn-line" href="/announcements">Announcements</a>
+        <a class="btn btn-ghost" href="/api/swagger">Swagger API &rarr;</a>
+      </div>
     </div>
   </section>
 
-  <section class="row3">
-    <div class="box"><div class="figure"><%= total %></div><h3>Alumni on record</h3><p>Counted live from the register.</p></div>
-    <div class="box"><div class="figure"><%= typeof totalAnnouncements !== 'undefined' ? totalAnnouncements : 0 %></div><h3>Announcements</h3><p>Bulletins and notices for graduates.</p></div>
-    <div class="box"><div class="figure"><%= typeof totalJobs !== 'undefined' ? totalJobs : 0 %></div><h3>Job Postings</h3><p>Career openings for alumni.</p></div>
+  <!-- Key Metrics / Stats Section -->
+  <section class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-icon alumni-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <div class="metric-details">
+        <div class="figure"><%= total %></div>
+        <div class="metric-label">Registered Alumni</div>
+        <p class="metric-desc">Graduates connected across international tech & business sectors.</p>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-icon bulletin-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <div class="metric-details">
+        <div class="figure"><%= typeof totalAnnouncements !== 'undefined' ? totalAnnouncements : 0 %></div>
+        <div class="metric-label">Active Bulletins</div>
+        <p class="metric-desc">Department notices, reunions, and academic events published.</p>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-icon career-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      </div>
+      <div class="metric-details">
+        <div class="figure"><%= typeof totalJobs !== 'undefined' ? totalJobs : 0 %></div>
+        <div class="metric-label">Career Postings</div>
+        <p class="metric-desc">Curated job and internship opportunities from verified partners.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Portals Navigation Section -->
+  <section class="portal-section">
+    <div class="section-header">
+      <div class="eyebrow">Explore Portals</div>
+      <h2>Core Platform Services</h2>
+      <p class="lead">Built on modern MVC architecture with full PostgreSQL persistence and OpenAPI specification.</p>
+    </div>
+
+    <div class="portal-grid">
+      <a class="portal-card" href="/users">
+        <div class="portal-tag">Register</div>
+        <h3>Graduate Directory</h3>
+        <p>Search alumni by graduation year and faculty department. Add new profiles and manage records.</p>
+        <div class="card-arrow">Browse Directory &rarr;</div>
+      </a>
+
+      <a class="portal-card" href="/announcements">
+        <div class="portal-tag">Community</div>
+        <h3>Department Bulletins</h3>
+        <p>Stay up to date with departmental announcements, workshops, and campus gatherings.</p>
+        <div class="card-arrow">Read Announcements &rarr;</div>
+      </a>
+
+      <a class="portal-card" href="/jobs">
+        <div class="portal-tag">Opportunity</div>
+        <h3>Career Board</h3>
+        <p>Discover open positions in software development, data analytics, and IT consulting.</p>
+        <div class="card-arrow">Explore Jobs &rarr;</div>
+      </a>
+
+      <a class="portal-card" href="/api/swagger">
+        <div class="portal-tag">Developer</div>
+        <h3>RESTful API & Docs</h3>
+        <p>Interactive Swagger UI documentation exposing all endpoints with input validation and schema definitions.</p>
+        <div class="card-arrow">Open Swagger &rarr;</div>
+      </a>
+    </div>
   </section>
 </main>
 <%- include('partials/footer') %>
