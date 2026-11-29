@@ -1,0 +1,126 @@
+<%- include('../partials/header', { active: 'profile', title: 'My Profile' }) %>
+
+<main class="page">
+  <div class="hero-banner" style="padding: 32px 36px; margin-bottom: 32px;">
+    <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
+      <div style="width: 72px; height: 72px; border-radius: 50%; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Newsreader', serif; font-size: 34px; font-weight: 700; box-shadow: var(--shadow-md);">
+        <%= user.name.charAt(0).toUpperCase() %>
+      </div>
+
+      <div style="flex: 1; min-width: 240px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+          <h1 style="margin: 0; font-size: 32px;"><%= user.name %></h1>
+          <% if (user.role === 'admin') { %>
+            <span class="tag role-admin" style="font-size: 13px;">&#9733; Administrator</span>
+          <% } else { %>
+            <span class="tag highlight" style="font-size: 13px;">MIS Alumnus</span>
+          <% } %>
+        </div>
+        <p class="lead" style="margin: 0; font-size: 15px;">
+          <%= user.department %> &middot; Class of <%= user.graduation_year %> &middot; <code><%= user.email %></code>
+        </p>
+      </div>
+
+      <% if (user.role === 'admin') { %>
+        <a href="/admin" class="btn btn-admin">&#9733; Open Admin Panel</a>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (success) { %>
+    <div class="success-alert">
+      &#10003; <%= success %>
+    </div>
+  <% } %>
+
+  <% if (errors && errors.length) { %>
+    <div class="problem">
+      <ul>
+        <% errors.forEach(e => { %>
+          <li><%= e %></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 32px; align-items: flex-start;">
+    <!-- Edit Profile Box -->
+    <div class="formbox" style="max-width: 100%;">
+      <span class="eyebrow">Personal Information</span>
+      <h2 style="font-size: 22px; margin-bottom: 16px;">Update Profile</h2>
+
+      <form action="/profile" method="POST" class="stack">
+        <div>
+          <label for="name">Full Name</label>
+          <input id="name" name="name" type="text" value="<%= user.name %>" required />
+        </div>
+
+        <div>
+          <label for="email">Email Address <small style="color: var(--muted);">(Account Identifier)</small></label>
+          <input id="email" type="email" value="<%= user.email %>" disabled style="background: var(--surface-muted); color: var(--muted);" />
+        </div>
+
+        <div>
+          <label for="department">Department / Faculty</label>
+          <input id="department" name="department" type="text" value="<%= user.department %>" required />
+        </div>
+
+        <div>
+          <label for="graduation_year">Graduation Year</label>
+          <input id="graduation_year" name="graduation_year" type="number" value="<%= user.graduation_year %>" required />
+        </div>
+
+        <div>
+          <label for="password">Change Password <small style="color: var(--muted);">(Leave empty to keep current password)</small></label>
+          <input id="password" name="password" type="password" placeholder="New password (min 6 characters)" />
+        </div>
+
+        <button type="submit" class="btn btn-fill" style="margin-top: 12px;">Save Profile Changes</button>
+      </form>
+    </div>
+
+    <!-- My Job Postings Section (User-specific content) -->
+    <div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px;">
+        <div>
+          <span class="eyebrow">Career Postings</span>
+          <h2 style="font-size: 22px; margin: 0;">My Job Postings</h2>
+        </div>
+        <a href="/jobs" class="btn btn-line btn-small">+ Post a Job</a>
+      </div>
+
+      <% if (myJobs && myJobs.length > 0) { %>
+        <div style="display: grid; gap: 14px;">
+          <% myJobs.forEach(j => { %>
+            <div class="person" style="border-left-color: var(--brand-accent);">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <h3 style="font-size: 18px; margin-bottom: 4px;">
+                    <a href="/jobs/<%= j.id %>"><%= j.title %></a>
+                  </h3>
+                  <div class="meta"><%= j.company %><% if (j.city) { %> &middot; <%= j.city %><% } %></div>
+                </div>
+                <div class="ops">
+                  <a href="/jobs/<%= j.id %>/edit" class="btn btn-small btn-line">Edit</a>
+                  <form action="/jobs/<%= j.id %>/delete" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-small btn-danger" onclick="return confirm('Delete this job posting?');">Delete</button>
+                  </form>
+                </div>
+              </div>
+              <% if (j.description) { %>
+                <p style="font-size: 13.5px; color: var(--muted); margin: 8px 0 0;"><%= j.description.slice(0, 120) %>...</p>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty">
+          <p style="margin: 0 0 12px; font-weight: 500;">You haven't posted any career opportunities yet.</p>
+          <a href="/jobs" class="btn btn-line btn-small">Share a Job with Alumni &rarr;</a>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

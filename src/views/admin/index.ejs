@@ -1,0 +1,132 @@
+<%- include('../partials/header', { active: 'admin', title: 'Admin Control Center' }) %>
+
+<main class="page">
+  <div class="hero-banner" style="background: linear-gradient(135deg, #fdf2f4 0%, #fceed3 100%); border-left: 6px solid var(--brand);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <span class="eyebrow" style="color: #991b1b;">System Administration &middot; Week 07</span>
+        <h1 class="hero-title" style="margin-bottom: 8px;">Admin Control Center</h1>
+        <p class="lead" style="margin-bottom: 0;">
+          Manage registered graduates, assign system roles, grant or revoke administrative access, and oversee departmental resources.
+        </p>
+      </div>
+
+      <!-- Quick action: Assign admin role to logged in user -->
+      <form action="/admin/claim-admin" method="POST" style="margin-top: 8px;">
+        <button type="submit" class="btn btn-admin" title="Re-assert or claim admin role for your active session">
+          &#9733; Assign Admin Role to You
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Metric Statistics -->
+  <div class="metrics-grid-4">
+    <div class="metric-card">
+      <div class="metric-icon alumni-icon">&#127891;</div>
+      <div>
+        <div class="figure"><%= stats.totalUsers %></div>
+        <div class="metric-label">Total Users</div>
+        <p class="metric-desc">Registered graduates & staff</p>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-icon admin-icon">&#9877;</div>
+      <div>
+        <div class="figure"><%= stats.totalAdmins %></div>
+        <div class="metric-label">Administrators</div>
+        <p class="metric-desc">Full system managers</p>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-icon bulletin-icon">&#128227;</div>
+      <div>
+        <div class="figure"><%= stats.totalAnnouncements %></div>
+        <div class="metric-label">Announcements</div>
+        <p class="metric-desc">Active official notices</p>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-icon career-icon">&#128188;</div>
+      <div>
+        <div class="figure"><%= stats.totalJobs %></div>
+        <div class="metric-label">Job Postings</div>
+        <p class="metric-desc">Career board listings</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Role Management Table -->
+  <div class="head">
+    <div>
+      <span class="eyebrow">User Directory &amp; Permissions</span>
+      <h1>Manage Users &amp; Roles</h1>
+    </div>
+    <span class="count-badge"><%= users.length %> Total Registered Accounts</span>
+  </div>
+
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 50px;">ID</th>
+          <th>Name &amp; Email</th>
+          <th>Department</th>
+          <th>Class</th>
+          <th>Role</th>
+          <th style="text-align: right;">Role Manipulation &amp; Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% users.forEach(u => { %>
+          <tr>
+            <td style="font-weight: 700; color: var(--muted);">#<%= u.id %></td>
+            <td>
+              <div style="font-weight: 600; color: var(--ink);"><%= u.name %></div>
+              <div style="font-size: 13px; color: var(--muted);"><%= u.email %></div>
+            </td>
+            <td><%= u.department %></td>
+            <td><strong><%= u.graduation_year %></strong></td>
+            <td>
+              <% if (u.role === 'admin') { %>
+                <span class="tag role-admin">&#9733; Administrator</span>
+              <% } else { %>
+                <span class="tag highlight">Alumnus</span>
+              <% } %>
+            </td>
+            <td style="text-align: right;">
+              <div style="display: inline-flex; gap: 8px; align-items: center;">
+                <% if (u.role === 'admin') { %>
+                  <form action="/admin/users/<%= u.id %>/role" method="POST" style="display: inline;">
+                    <input type="hidden" name="role" value="user" />
+                    <button type="submit" class="btn btn-small btn-line" title="Demote to standard alumnus">
+                      Revoke Admin
+                    </button>
+                  </form>
+                <% } else { %>
+                  <form action="/admin/users/<%= u.id %>/role" method="POST" style="display: inline;">
+                    <input type="hidden" name="role" value="admin" />
+                    <button type="submit" class="btn btn-small btn-admin" title="Promote to system administrator">
+                      &#9733; Make Admin
+                    </button>
+                  </form>
+                <% } %>
+
+                <form action="/admin/users/<%= u.id %>/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete user <%= u.name %>?');">
+                  <button type="submit" class="btn btn-small btn-danger" title="Permanently delete user">
+                    Delete
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

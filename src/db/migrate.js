@@ -5,10 +5,16 @@ CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
   email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255),
+  role VARCHAR(50) DEFAULT 'user',
   graduation_year INTEGER NOT NULL,
   department VARCHAR(255) NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Ensure columns exist if table was already created in earlier weeks
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'user';
 
 CREATE TABLE IF NOT EXISTS announcements (
   id SERIAL PRIMARY KEY,

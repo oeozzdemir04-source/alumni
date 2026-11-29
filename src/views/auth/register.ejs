@@ -1,0 +1,97 @@
+<%- include('../partials/header', { active: 'register', title: 'Register Alumni Account' }) %>
+
+<main class="page narrow">
+  <div class="hero-banner" style="padding: 32px 28px; margin-bottom: 28px;">
+    <span class="eyebrow">Istanbul University MIS &middot; Graduation Register</span>
+    <h1 style="font-size: 32px; margin-bottom: 8px;">Create Your Alumni Account</h1>
+    <p class="lead" style="margin-bottom: 0;">
+      Join the verified directory of IU MIS graduates to connect with peers, post career opportunities, and access department news.
+    </p>
+  </div>
+
+  <% if (errors && errors.length) { %>
+    <div class="problem">
+      <strong>Please correct the following:</strong>
+      <ul>
+        <% errors.forEach(e => { %>
+          <li><%= e %></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <div class="formbox" style="max-width: 100%;">
+    <form action="/register" method="POST" class="stack">
+      <div>
+        <label for="name">Full Name *</label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          placeholder="e.g. Ayşe Yılmaz"
+          value="<%= form.name || '' %>"
+          required
+          autofocus
+        />
+      </div>
+
+      <div>
+        <label for="email">Institutional or Personal Email *</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          placeholder="e.g. ayse.yilmaz@alumni.istanbul.edu.tr"
+          value="<%= form.email || '' %>"
+          required
+        />
+      </div>
+
+      <div>
+        <label for="password">Account Password * <small style="color: var(--muted); font-weight: normal;">(Min 6 characters)</small></label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          placeholder="Choose a secure password"
+          required
+        />
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 14px;">
+        <div>
+          <label for="graduation_year">Graduation Year *</label>
+          <input
+            id="graduation_year"
+            name="graduation_year"
+            type="number"
+            min="1950"
+            max="2035"
+            placeholder="2024"
+            value="<%= form.graduation_year || '' %>"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="department">Department / Faculty *</label>
+          <input
+            id="department"
+            name="department"
+            type="text"
+            placeholder="Management Information Systems"
+            value="<%= form.department || 'Management Information Systems' %>"
+            required
+          />
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px;">
+        <button type="submit" class="btn btn-fill">Create Alumni Account &rarr;</button>
+        <a href="/login" class="btn btn-ghost">Already have an account? Sign In</a>
+      </div>
+    </form>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

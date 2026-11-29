@@ -1,39 +1,120 @@
+const bcrypt = require('bcryptjs');
 const db = require('../db/pool');
 
-const FIELDS = ['name', 'email', 'graduation_year', 'department'];
+const FIELDS = ['name', 'email', 'graduation_year', 'department', 'role', 'password'];
 
-const inMemoryUsers = [];
-let nextId = 1;
+function hashPassword(password) {
+  if (!password) return null;
+  return bcrypt.hashSync(password, 10);
+}
+
+function verifyPassword(user, password) {
+  if (!user || !user.password_hash || !password) return false;
+  return bcrypt.compareSync(password, user.password_hash);
+}
+
+function sanitize(user) {
+  if (!user) return null;
+  const { password_hash, password, ...safe } = user;
+  return safe;
+}
+
+// Initial in-memory demo data with pre-hashed passwords
+// Password for all demo accounts is 'password123', admin is 'admin123'
+const inMemoryUsers = [
+  {
+    id: 1,
+    name: 'Ömer Faruk Özdemir',
+    email: 'oe.ozzdemir@gmail.com',
+    password_hash: bcrypt.hashSync('admin123', 10),
+    role: 'admin',
+    graduation_year: 2024,
+    department: 'Management Information Systems',
+    created_at: '2026-10-01T10:00:00Z',
+  },
+  {
+    id: 2,
+    name: 'Ayşe Yılmaz',
+    email: 'ayse@example.com',
+    password_hash: bcrypt.hashSync('password123', 10),
+    role: 'user',
+    graduation_year: 2022,
+    department: 'Management Information Systems',
+    created_at: '2026-10-02T11:00:00Z',
+  },
+  {
+    id: 3,
+    name: 'Mehmet Kaya',
+    email: 'mehmet@example.com',
+    password_hash: bcrypt.hashSync('password123', 10),
+    role: 'user',
+    graduation_year: 2021,
+    department: 'Management Information Systems',
+    created_at: '2026-10-03T12:00:00Z',
+  },
+  {
+    id: 4,
+    name: 'Zeynep Demir',
+    email: 'zeynep@example.com',
+    password_hash: bcrypt.hashSync('password123', 10),
+    role: 'user',
+    graduation_year: 2023,
+    department: 'Economics',
+    created_at: '2026-10-04T13:00:00Z',
+  },
+];
+let nextId = 5;
 
 function pick(data) {
   const out = {};
   for (const f of FIELDS) {
     if (data[f] === undefined) continue;
-    out[f] = f === 'graduation_year' ? Number(data[f]) : String(data[f]).trim();
+    if (f === 'graduation_year') {
+      out[f] = data[f] !== '' && data[f] !== null ? Number(data[f]) : null;
+    } else {
+      out[f] = data[f] !== null ? String(data[f]).trim() : '';
+    }
   }
   return out;
 }
 
-function validate(data, { partial }) {
+function validate(data, { partial, requirePassword = false }) {
   const errors = [];
-  for (const f of FIELDS) {
-    const missing = data[f] === undefined || data[f] === '';
+  const baseFields = ['name', 'email', 'graduation_year', 'department'];
+
+  for (const f of baseFields) {
+    const missing = data[f] === undefined || data[f] === '' || data[f] === null;
     if (missing && !partial) errors.push(`${f} is required`);
     if (missing) continue;
     if (f === 'graduation_year' && !Number.isInteger(data[f])) {
       errors.push('graduation_year must be an integer');
     }
   }
+
+  if (requirePassword && (!data.password || data.password.length < 6)) {
+    errors.push('password is required and must be at least 6 characters');
+  } else if (data.password && data.password.length < 6) {
+    errors.push('password must be at least 6 characters');
+  }
+
+  if (data.role && !['admin', 'user'].includes(data.role)) {
+    errors.push("role must be either 'admin' or 'user'");
+  }
+
   return errors;
 }
 
 const User = {
+  hashPassword,
+  verifyPassword,
+  sanitize,
+
   async all() {
     try {
       const res = await db.query('SELECT * FROM users ORDER BY id ASC');
       return res.rows;
     } catch {
-      return inMemoryUsers;
+      return [...inMemoryUsers];
     }
   },
 
@@ -46,22 +127,54 @@ const User = {
     }
   },
 
-  async create(data) {
+  async findByEmail(email) {
+    if (!email) return null;
+    const cleanEmail = String(email).trim().toLowerCase();
+    try {
+      const res = await db.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [cleanEmail]);
+      return res.rows[0] || null;
+    } catch {
+      return inMemoryUsers.find((u) => u.email.toLowerCase() === cleanEmail) || null;
+    }
+  },
+
+  async create(data, options = {}) {
     const clean = pick(data);
-    const errors = validate(clean, { partial: false });
+    const requirePassword = options.requirePassword !== undefined ? options.requirePassword : false;
+    const errors = validate(clean, { partial: false, requirePassword });
     if (errors.length) return { errors };
+
+    // Check duplicate email
+    const existing = await this.findByEmail(clean.email);
+    if (existing) {
+      return { errors: ['email must be unique'] };
+    }
+
+    const role = clean.role && ['admin', 'user'].includes(clean.role) ? clean.role : 'user';
+    const passwordHash = clean.password ? hashPassword(clean.password) : (data.password_hash || hashPassword('password123'));
 
     try {
       const res = await db.query(
-        'INSERT INTO users (name, email, graduation_year, department) VALUES ($1, $2, $3, $4) RETURNING *',
-        [clean.name, clean.email, clean.graduation_year, clean.department]
+        `INSERT INTO users (name, email, password_hash, role, graduation_year, department)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING *`,
+        [clean.name, clean.email, passwordHash, role, clean.graduation_year, clean.department]
       );
       return { user: res.rows[0] };
     } catch (err) {
       if (err.code === '23505') {
         return { errors: ['email must be unique'] };
       }
-      const user = { id: nextId++, ...clean };
+      const user = {
+        id: nextId++,
+        name: clean.name,
+        email: clean.email,
+        password_hash: passwordHash,
+        role,
+        graduation_year: clean.graduation_year,
+        department: clean.department,
+        created_at: new Date().toISOString(),
+      };
       inMemoryUsers.push(user);
       return { user };
     }
@@ -75,14 +188,27 @@ const User = {
     const errors = validate(clean, { partial: false });
     if (errors.length) return { errors };
 
+    const role = clean.role && ['admin', 'user'].includes(clean.role) ? clean.role : user.role || 'user';
+    const passwordHash = clean.password ? hashPassword(clean.password) : user.password_hash;
+
     try {
       const res = await db.query(
-        'UPDATE users SET name = $1, email = $2, graduation_year = $3, department = $4 WHERE id = $5 RETURNING *',
-        [clean.name, clean.email, clean.graduation_year, clean.department, Number(id)]
+        `UPDATE users
+         SET name = $1, email = $2, password_hash = $3, role = $4, graduation_year = $5, department = $6
+         WHERE id = $7
+         RETURNING *`,
+        [clean.name, clean.email, passwordHash, role, clean.graduation_year, clean.department, Number(id)]
       );
       return { user: res.rows[0] };
     } catch {
-      Object.assign(user, clean);
+      Object.assign(user, {
+        name: clean.name,
+        email: clean.email,
+        password_hash: passwordHash,
+        role,
+        graduation_year: clean.graduation_year,
+        department: clean.department,
+      });
       return { user };
     }
   },
@@ -94,6 +220,11 @@ const User = {
     const clean = pick(data);
     const errors = validate(clean, { partial: true });
     if (errors.length) return { errors };
+
+    if (clean.password) {
+      clean.password_hash = hashPassword(clean.password);
+      delete clean.password;
+    }
 
     const keys = Object.keys(clean);
     if (keys.length === 0) return { user };
@@ -108,6 +239,22 @@ const User = {
       return { user: res.rows[0] };
     } catch {
       Object.assign(user, clean);
+      return { user };
+    }
+  },
+
+  async updateRole(id, role) {
+    if (!['admin', 'user'].includes(role)) {
+      return { errors: ["role must be either 'admin' or 'user'"] };
+    }
+    const user = await this.find(id);
+    if (!user) return { notFound: true };
+
+    try {
+      const res = await db.query('UPDATE users SET role = $1 WHERE id = $2 RETURNING *', [role, Number(id)]);
+      return { user: res.rows[0] };
+    } catch {
+      user.role = role;
       return { user };
     }
   },

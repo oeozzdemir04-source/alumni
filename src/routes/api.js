@@ -2,9 +2,24 @@ const express = require('express');
 const ApiUserController = require('../controllers/ApiUserController');
 const ApiAnnouncementController = require('../controllers/ApiAnnouncementController');
 const ApiJobPostingController = require('../controllers/ApiJobPostingController');
+const ApiAuthController = require('../controllers/ApiAuthController');
+const AdminController = require('../controllers/AdminController');
+const { requireAuth, requireAdmin } = require('../middlewares/auth');
+
 const router = express.Router();
 
 router.get('/health', (req, res) => res.json({ status: 'ok' }));
+
+// Auth API (Week 07)
+router.post('/auth/register', ApiAuthController.register);
+router.post('/auth/login', ApiAuthController.login);
+router.get('/auth/me', requireAuth, ApiAuthController.me);
+router.post('/auth/logout', ApiAuthController.logout);
+
+// Admin API (Week 07 - protected by requireAdmin)
+router.get('/admin/users', requireAdmin, AdminController.apiListUsers);
+router.patch('/admin/users/:id/role', requireAdmin, AdminController.apiUpdateRole);
+router.delete('/admin/users/:id', requireAdmin, AdminController.apiDeleteUser);
 
 // Users API
 router.post('/users', ApiUserController.create);

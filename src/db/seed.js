@@ -1,3 +1,4 @@
+const bcrypt = require('bcryptjs');
 const { query } = require('./pool');
 const { migrate } = require('./migrate');
 
@@ -5,6 +6,9 @@ const { migrate } = require('./migrate');
 const userFactory = (overrides = {}) => ({
   name: 'Ayşe Yılmaz',
   email: `ayse.${Date.now()}.${Math.floor(Math.random() * 1000)}@example.com`,
+  password: 'password123',
+  password_hash: bcrypt.hashSync('password123', 10),
+  role: 'user',
   graduation_year: 2022,
   department: 'Management Information Systems',
   ...overrides,
@@ -28,9 +32,38 @@ const jobPostingFactory = (overrides = {}) => ({
 });
 
 const initialUsers = [
-  { name: 'Ayşe Yılmaz', email: 'ayse@example.com', graduation_year: 2022, department: 'Management Information Systems' },
-  { name: 'Mehmet Kaya', email: 'mehmet@example.com', graduation_year: 2021, department: 'Management Information Systems' },
-  { name: 'Zeynep Demir', email: 'zeynep@example.com', graduation_year: 2023, department: 'Economics' },
+  {
+    name: 'Ömer Faruk Özdemir',
+    email: 'oe.ozzdemir@gmail.com',
+    password_hash: bcrypt.hashSync('admin123', 10),
+    role: 'admin',
+    graduation_year: 2024,
+    department: 'Management Information Systems',
+  },
+  {
+    name: 'Ayşe Yılmaz',
+    email: 'ayse@example.com',
+    password_hash: bcrypt.hashSync('password123', 10),
+    role: 'user',
+    graduation_year: 2022,
+    department: 'Management Information Systems',
+  },
+  {
+    name: 'Mehmet Kaya',
+    email: 'mehmet@example.com',
+    password_hash: bcrypt.hashSync('password123', 10),
+    role: 'user',
+    graduation_year: 2021,
+    department: 'Management Information Systems',
+  },
+  {
+    name: 'Zeynep Demir',
+    email: 'zeynep@example.com',
+    password_hash: bcrypt.hashSync('password123', 10),
+    role: 'user',
+    graduation_year: 2023,
+    department: 'Economics',
+  },
 ];
 
 const initialAnnouncements = [
@@ -79,10 +112,11 @@ async function seed() {
   try {
     for (const u of initialUsers) {
       await query(
-        `INSERT INTO users (name, email, graduation_year, department)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (email) DO NOTHING;`,
-        [u.name, u.email, u.graduation_year, u.department]
+        `INSERT INTO users (name, email, password_hash, role, graduation_year, department)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (email) DO UPDATE
+         SET role = EXCLUDED.role, password_hash = EXCLUDED.password_hash;`,
+        [u.name, u.email, u.password_hash, u.role, u.graduation_year, u.department]
       );
     }
 

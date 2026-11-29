@@ -3,6 +3,7 @@ const userProps = {
   email: { type: 'string', example: 'ayse@example.com' },
   graduation_year: { type: 'integer', example: 2022 },
   department: { type: 'string', example: 'Management Information Systems' },
+  role: { type: 'string', enum: ['user', 'admin'], example: 'user' },
 };
 
 const announcementProps = {
@@ -29,6 +30,8 @@ const ok = (description, schema) => ({ description, ...(schema && { content: jso
 const html = (description) => ({ description, content: { 'text/html': { schema: { type: 'string' } } } });
 const redirect = { description: 'Redirect (303)' };
 const badRequest = { description: '400 Bad Request / Validation Error', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
+const unauthorized = { description: '401 Unauthorized - Authentication token required', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
+const forbidden = { description: '403 Forbidden - Admin role required', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
 const notFound = { description: '404 Guardian - Resource Not Found', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
 const serverError = { description: '5xx Guardian - Internal Server Error', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
 
@@ -49,143 +52,182 @@ const updateJobBody = { required: true, content: json({ $ref: '#/components/sche
 const text = (description) => ({ description, content: { 'text/plain': { schema: { type: 'string' } } } });
 
 module.exports = {
-  openapi: '3.0.3',
+  openapi: '3.0.0',
   info: {
-    title: 'Alumni Tracking System',
-    version: '0.6.0',
-    description: 'IU MIS alumni tracking with PostgreSQL, Middlewares (Logger, 404 Guardian, 5xx Guardian) and Job Postings.',
+    title: 'Istanbul University MIS Alumni Tracking API',
+    version: '0.7.0',
+    description: 'REST API, Web Controllers, JWT Authentication, and RBAC Administration for the IU MIS Alumni Network.',
   },
-  tags: [
-    { name: 'General', description: 'Basic routes & health check' },
-    { name: 'User', description: 'HTML views, /users' },
-    { name: 'ApiUser', description: 'JSON API, /api/users' },
-    { name: 'Announcement', description: 'HTML views, /announcements' },
-    { name: 'ApiAnnouncement', description: 'JSON API, /api/announcements' },
-    { name: 'JobPosting', description: 'HTML views, /jobs' },
-    { name: 'ApiJobPosting', description: 'JSON API, /api/jobs' },
-  ],
+  servers: [{ url: 'http://localhost:3000' }],
   paths: {
-    '/': { get: { tags: ['General'], summary: 'Home page', responses: { 200: html('HTML') } } },
-    '/about': { get: { tags: ['General'], summary: 'About page', responses: { 200: html('HTML') } } },
-    '/hello': { get: { tags: ['General'], summary: 'Hello, World!', responses: { 200: text('Hello, World!') } } },
-    '/hello/{name}': {
-      get: { tags: ['General'], summary: 'Greet by name', parameters: [{ name: 'name', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: text('Hello {name}') } },
-    },
-    '/sum/{number1}/{number2}': {
-      get: {
-        tags: ['General'],
-        summary: 'Sum of two integers',
-        parameters: [
-          { name: 'number1', in: 'path', required: true, schema: { type: 'integer' } },
-          { name: 'number2', in: 'path', required: true, schema: { type: 'integer' } },
-        ],
-        responses: { 200: text('The sum'), 422: badRequest },
+    // Auth API
+    '/api/auth/register': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Register a new alumni account',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['name', 'email', 'password', 'graduation_year', 'department'],
+            properties: {
+              name: { type: 'string', example: 'Ayşe Yılmaz' },
+              email: { type: 'string', example: 'ayse@example.com' },
+              password: { type: 'string', example: 'password123' },
+              graduation_year: { type: 'integer', example: 2022 },
+              department: { type: 'string', example: 'Management Information Systems' },
+            },
+          }),
+        },
+        responses: { 201: ok('Registration successful', { type: 'object', properties: { token: { type: 'string' }, user } }), 400: badRequest },
       },
     },
-    '/api/health': { get: { tags: ['General'], summary: 'Health check', responses: { 200: ok('OK', { type: 'object', properties: { status: { type: 'string', example: 'ok' } } }) } } },
-    '/api/test-error': { get: { tags: ['General'], summary: 'Test 5xx Guardian & error logging', responses: { 500: serverError } } },
+    '/api/auth/login': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Login and receive JWT authentication token',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['email', 'password'],
+            properties: {
+              email: { type: 'string', example: 'oe.ozzdemir@gmail.com' },
+              password: { type: 'string', example: 'admin123' },
+            },
+          }),
+        },
+        responses: { 200: ok('Login successful', { type: 'object', properties: { token: { type: 'string' }, user } }), 401: unauthorized },
+      },
+    },
+    '/api/auth/me': {
+      get: {
+        tags: ['Authentication'],
+        summary: 'Get profile of current authenticated user',
+        security: [{ BearerAuth: [] }],
+        responses: { 200: ok('Current user profile', { type: 'object', properties: { user } }), 401: unauthorized },
+      },
+    },
+    '/api/auth/logout': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Log out current session',
+        responses: { 200: ok('Logged out successfully') },
+      },
+    },
 
+    // Admin API
+    '/api/admin/users': {
+      get: {
+        tags: ['Administration'],
+        summary: 'List all users with roles (Admin only)',
+        security: [{ BearerAuth: [] }],
+        responses: { 200: ok('All users', { type: 'object', properties: { total: { type: 'integer' }, users: { type: 'array', items: user } } }), 401: unauthorized, 403: forbidden },
+      },
+    },
+    '/api/admin/users/{id}/role': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Update a user role (Admin only)',
+        security: [{ BearerAuth: [] }],
+        parameters: [idParam],
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['role'],
+            properties: { role: { type: 'string', enum: ['admin', 'user'], example: 'admin' } },
+          }),
+        },
+        responses: { 200: ok('Role updated', { type: 'object', properties: { message: { type: 'string' }, user } }), 401: unauthorized, 403: forbidden, 404: notFound },
+      },
+    },
+    '/api/admin/users/{id}': {
+      delete: {
+        tags: ['Administration'],
+        summary: 'Delete a user account (Admin only)',
+        security: [{ BearerAuth: [] }],
+        parameters: [idParam],
+        responses: { 200: ok('User deleted'), 401: unauthorized, 403: forbidden, 404: notFound },
+      },
+    },
+
+    // Health
+    '/api/health': {
+      get: { tags: ['System'], summary: 'System Health Check', responses: { 200: ok('Service status', { type: 'object', properties: { status: { type: 'string', example: 'ok' } } }) } },
+    },
+
+    // Web Pages
+    '/': { get: { tags: ['Web Pages'], summary: 'Portal Homepage with Design Tokens & Anchors', responses: { 200: html('Overview page') } } },
+    '/register': { get: { tags: ['Web Pages'], summary: 'Alumni Registration Form', responses: { 200: html('Register form') } } },
+    '/login': { get: { tags: ['Web Pages'], summary: 'Alumni Login Form', responses: { 200: html('Login form') } } },
+    '/logout': { get: { tags: ['Web Pages'], summary: 'Logout and redirect', responses: { 303: redirect } } },
+    '/profile': { get: { tags: ['Web Pages'], summary: 'User Profile & My Job Postings', responses: { 200: html('Profile view'), 303: redirect } } },
+    '/admin': { get: { tags: ['Web Pages'], summary: 'Administrative Control Panel', responses: { 200: html('Admin view'), 403: forbidden } } },
     '/users': {
-      get: { tags: ['User'], summary: 'List users (HTML)', responses: { 200: html('Users table + add form') } },
-      post: { tags: ['User'], summary: 'Create user (form)', requestBody: formBody, responses: { 303: redirect, 422: badRequest } },
+      get: { tags: ['Web Users'], summary: 'HTML Alumni Directory', responses: { 200: html('List with add form') } },
+      post: { tags: ['Web Users'], summary: 'Create user via web form', requestBody: formBody, responses: { 303: redirect, 400: badRequest } },
     },
     '/users/{id}': {
-      get: { tags: ['User'], summary: 'User detail (HTML)', parameters: [idParam], responses: { 200: html('Detail page'), 404: notFound } },
+      get: { tags: ['Web Users'], summary: 'HTML User Profile', parameters: [idParam], responses: { 200: html('User detail'), 404: notFound } },
     },
-    '/users/{id}/edit': {
-      get: { tags: ['User'], summary: 'Edit form (HTML)', parameters: [idParam], responses: { 200: html('Pre-filled form'), 404: notFound } },
-      post: { tags: ['User'], summary: 'Update user (form)', parameters: [idParam], requestBody: formBody, responses: { 303: redirect, 404: notFound, 422: badRequest } },
+    '/announcements': {
+      get: { tags: ['Web Announcements'], summary: 'HTML Announcements List', responses: { 200: html('Announcements') } },
     },
-    '/users/{id}/delete': {
-      post: { tags: ['User'], summary: 'Delete user (form)', parameters: [idParam], responses: { 303: redirect, 404: notFound } },
+    '/jobs': {
+      get: { tags: ['Web Jobs'], summary: 'HTML Job Postings Board', responses: { 200: html('Jobs listing') } },
     },
 
+    // Users API
     '/api/users': {
-      get: { tags: ['ApiUser'], summary: 'List users', responses: { 200: ok('All users', { type: 'array', items: user }) } },
-      post: { tags: ['ApiUser'], summary: 'Create user', requestBody: createBody, responses: { 201: ok('Created', user), 422: badRequest } },
+      get: { tags: ['ApiUser'], summary: 'List all alumni', responses: { 200: ok('Alumni list', { type: 'array', items: user }) } },
+      post: { tags: ['ApiUser'], summary: 'Create user via JSON', requestBody: createBody, responses: { 201: ok('Created', user), 400: badRequest } },
     },
     '/api/users/{id}': {
-      get: { tags: ['ApiUser'], summary: 'Get user', parameters: [idParam], responses: { 200: ok('The user', user), 404: notFound } },
-      put: { tags: ['ApiUser'], summary: 'Replace user (all fields required)', parameters: [idParam], requestBody: createBody, responses: { 200: ok('Updated', user), 404: notFound, 422: badRequest } },
-      patch: { tags: ['ApiUser'], summary: 'Partially update user', parameters: [idParam], requestBody: updateBody, responses: { 200: ok('Updated', user), 404: notFound, 422: badRequest } },
-      delete: {
-        tags: ['ApiUser'],
-        summary: 'Delete user',
-        parameters: [idParam],
-        responses: { 200: ok('Deleted', { type: 'object', properties: { message: { type: 'string', example: 'User deleted' }, id: { type: 'integer' } } }), 404: notFound },
-      },
+      get: { tags: ['ApiUser'], summary: 'Get user by ID', parameters: [idParam], responses: { 200: ok('User', user), 404: notFound } },
+      put: { tags: ['ApiUser'], summary: 'Replace user', parameters: [idParam], requestBody: createBody, responses: { 200: ok('Replaced', user), 400: badRequest, 404: notFound } },
+      patch: { tags: ['ApiUser'], summary: 'Partial update user', parameters: [idParam], requestBody: updateBody, responses: { 200: ok('Updated', user), 400: badRequest, 404: notFound } },
+      delete: { tags: ['ApiUser'], summary: 'Delete user', parameters: [idParam], responses: { 204: { description: 'Deleted' }, 404: notFound } },
     },
 
-    '/announcements': {
-      get: { tags: ['Announcement'], summary: 'List announcements (HTML)', responses: { 200: html('Announcements + add form') } },
-      post: { tags: ['Announcement'], summary: 'Create announcement (form)', responses: { 303: redirect, 422: badRequest } },
-    },
-    '/announcements/{id}': {
-      get: { tags: ['Announcement'], summary: 'Announcement detail (HTML)', parameters: [idParam], responses: { 200: html('Detail page'), 404: notFound } },
-    },
-    '/announcements/{id}/edit': {
-      get: { tags: ['Announcement'], summary: 'Edit form (HTML)', parameters: [idParam], responses: { 200: html('Pre-filled form'), 404: notFound } },
-      post: { tags: ['Announcement'], summary: 'Update announcement (form)', parameters: [idParam], responses: { 303: redirect, 404: notFound, 422: badRequest } },
-    },
-    '/announcements/{id}/delete': {
-      post: { tags: ['Announcement'], summary: 'Delete announcement (form)', parameters: [idParam], responses: { 303: redirect, 404: notFound } },
-    },
-
+    // Announcements API
     '/api/announcements': {
-      get: { tags: ['ApiAnnouncement'], summary: 'List announcements', responses: { 200: ok('All announcements', { type: 'array', items: announcement }) } },
-      post: { tags: ['ApiAnnouncement'], summary: 'Create announcement', requestBody: createAnnouncementBody, responses: { 201: ok('Created', announcement), 422: badRequest } },
+      get: { tags: ['ApiAnnouncement'], summary: 'List announcements', responses: { 200: ok('List', { type: 'array', items: announcement }) } },
+      post: { tags: ['ApiAnnouncement'], summary: 'Create announcement', requestBody: createAnnouncementBody, responses: { 201: ok('Created', announcement), 400: badRequest } },
     },
     '/api/announcements/{id}': {
-      get: { tags: ['ApiAnnouncement'], summary: 'Get announcement', parameters: [idParam], responses: { 200: ok('The announcement', announcement), 404: notFound } },
-      put: { tags: ['ApiAnnouncement'], summary: 'Replace announcement', parameters: [idParam], requestBody: createAnnouncementBody, responses: { 200: ok('Updated', announcement), 404: notFound, 422: badRequest } },
-      patch: { tags: ['ApiAnnouncement'], summary: 'Partially update announcement', parameters: [idParam], requestBody: updateAnnouncementBody, responses: { 200: ok('Updated', announcement), 404: notFound, 422: badRequest } },
-      delete: {
-        tags: ['ApiAnnouncement'],
-        summary: 'Delete announcement',
-        parameters: [idParam],
-        responses: { 200: ok('Deleted', { type: 'object', properties: { message: { type: 'string', example: 'Announcement deleted' }, id: { type: 'integer' } } }), 404: notFound },
-      },
+      get: { tags: ['ApiAnnouncement'], summary: 'Get announcement', parameters: [idParam], responses: { 200: ok('Detail', announcement), 404: notFound } },
+      put: { tags: ['ApiAnnouncement'], summary: 'Replace announcement', parameters: [idParam], requestBody: createAnnouncementBody, responses: { 200: ok('Replaced', announcement), 400: badRequest, 404: notFound } },
+      patch: { tags: ['ApiAnnouncement'], summary: 'Partial update announcement', parameters: [idParam], requestBody: updateAnnouncementBody, responses: { 200: ok('Updated', announcement), 400: badRequest, 404: notFound } },
+      delete: { tags: ['ApiAnnouncement'], summary: 'Delete announcement', parameters: [idParam], responses: { 204: { description: 'Deleted' }, 404: notFound } },
     },
 
-    '/jobs': {
-      get: { tags: ['JobPosting'], summary: 'List job postings (HTML)', responses: { 200: html('Job postings + add form') } },
-      post: { tags: ['JobPosting'], summary: 'Create job posting (form)', responses: { 303: redirect, 400: badRequest } },
-    },
-    '/jobs/{id}': {
-      get: { tags: ['JobPosting'], summary: 'Job posting detail (HTML)', parameters: [idParam], responses: { 200: html('Job detail page'), 404: notFound } },
-    },
-    '/jobs/{id}/edit': {
-      get: { tags: ['JobPosting'], summary: 'Edit job form (HTML)', parameters: [idParam], responses: { 200: html('Pre-filled form'), 404: notFound } },
-      post: { tags: ['JobPosting'], summary: 'Update job posting (form)', parameters: [idParam], responses: { 303: redirect, 404: notFound, 400: badRequest } },
-    },
-    '/jobs/{id}/delete': {
-      post: { tags: ['JobPosting'], summary: 'Delete job posting (form)', parameters: [idParam], responses: { 303: redirect, 404: notFound } },
-    },
-
+    // Jobs API
     '/api/jobs': {
-      get: { tags: ['ApiJobPosting'], summary: 'List all job postings', responses: { 200: ok('All jobs', { type: 'array', items: job }) } },
+      get: { tags: ['ApiJobPosting'], summary: 'List all career job postings', responses: { 200: ok('Job postings', { type: 'array', items: job }) } },
       post: { tags: ['ApiJobPosting'], summary: 'Create job posting', requestBody: createJobBody, responses: { 201: ok('Created', job), 400: badRequest } },
     },
     '/api/jobs/{id}': {
-      get: { tags: ['ApiJobPosting'], summary: 'Get single job posting', parameters: [idParam], responses: { 200: ok('The job', job), 404: notFound } },
-      put: { tags: ['ApiJobPosting'], summary: 'Replace job posting', parameters: [idParam], requestBody: createJobBody, responses: { 200: ok('Updated', job), 404: notFound, 400: badRequest } },
-      patch: { tags: ['ApiJobPosting'], summary: 'Partially update job posting', parameters: [idParam], requestBody: updateJobBody, responses: { 200: ok('Updated', job), 404: notFound, 400: badRequest } },
-      delete: {
-        tags: ['ApiJobPosting'],
-        summary: 'Delete job posting',
-        parameters: [idParam],
-        responses: { 200: ok('Deleted', { type: 'object', properties: { message: { type: 'string', example: 'Job posting deleted' }, id: { type: 'integer' } } }), 404: notFound },
-      },
+      get: { tags: ['ApiJobPosting'], summary: 'Get job posting by ID', parameters: [idParam], responses: { 200: ok('Job detail', job), 404: notFound } },
+      put: { tags: ['ApiJobPosting'], summary: 'Replace job posting', parameters: [idParam], requestBody: createJobBody, responses: { 200: ok('Replaced', job), 400: badRequest, 404: notFound } },
+      patch: { tags: ['ApiJobPosting'], summary: 'Partial update job posting', parameters: [idParam], requestBody: updateJobBody, responses: { 200: ok('Updated', job), 400: badRequest, 404: notFound } },
+      delete: { tags: ['ApiJobPosting'], summary: 'Delete job posting', parameters: [idParam], responses: { 204: { description: 'Deleted' }, 404: notFound } },
     },
-
     '/api/users/{userId}/jobs': {
       get: { tags: ['ApiJobPosting'], summary: 'List job postings for a specific user', parameters: [userIdParam], responses: { 200: ok('User jobs', { type: 'array', items: job }) } },
       post: { tags: ['ApiJobPosting'], summary: 'Create a job posting under a specific user', parameters: [userIdParam], requestBody: createJobBody, responses: { 201: ok('Created', job), 400: badRequest } },
     },
   },
   components: {
+    securitySchemes: {
+      BearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+    },
     schemas: {
-      UserCreate: { type: 'object', required: Object.keys(userProps), properties: userProps },
+      UserCreate: { type: 'object', required: ['name', 'email', 'graduation_year', 'department'], properties: userProps },
       UserUpdate: { type: 'object', properties: userProps },
       User: { type: 'object', properties: { id: { type: 'integer', example: 1 }, ...userProps } },
       AnnouncementCreate: { type: 'object', required: ['title', 'content', 'author'], properties: announcementProps },
@@ -224,7 +266,7 @@ module.exports = {
           error: { type: 'string', example: 'Not Found' },
           reason: { type: 'string', example: 'The requested resource was not found on this server.' },
           status: { type: 'integer', example: 404 },
-          timestamp: { type: 'string', example: '2026-11-11T14:20:00.000Z' },
+          timestamp: { type: 'string', example: '2026-11-29T14:20:00.000Z' },
           detail: { type: 'array', items: { type: 'string' } },
         },
       },
