@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../db/pool');
 
@@ -15,7 +16,7 @@ function verifyPassword(user, password) {
 
 function sanitize(user) {
   if (!user) return null;
-  const { password_hash, password, ...safe } = user;
+  const { password_hash, password, reset_token, reset_token_expires, ...safe } = user;
   return safe;
 }
 
@@ -28,6 +29,8 @@ const inMemoryUsers = [
     email: 'oe.ozzdemir@gmail.com',
     password_hash: bcrypt.hashSync('admin123', 10),
     role: 'admin',
+    reset_token: null,
+    reset_token_expires: null,
     graduation_year: 2024,
     department: 'Management Information Systems',
     created_at: '2026-10-01T10:00:00Z',
@@ -38,6 +41,8 @@ const inMemoryUsers = [
     email: 'ayse@example.com',
     password_hash: bcrypt.hashSync('password123', 10),
     role: 'user',
+    reset_token: null,
+    reset_token_expires: null,
     graduation_year: 2022,
     department: 'Management Information Systems',
     created_at: '2026-10-02T11:00:00Z',
@@ -48,6 +53,8 @@ const inMemoryUsers = [
     email: 'mehmet@example.com',
     password_hash: bcrypt.hashSync('password123', 10),
     role: 'user',
+    reset_token: null,
+    reset_token_expires: null,
     graduation_year: 2021,
     department: 'Management Information Systems',
     created_at: '2026-10-03T12:00:00Z',
@@ -58,6 +65,8 @@ const inMemoryUsers = [
     email: 'zeynep@example.com',
     password_hash: bcrypt.hashSync('password123', 10),
     role: 'user',
+    reset_token: null,
+    reset_token_expires: null,
     graduation_year: 2023,
     department: 'Economics',
     created_at: '2026-10-04T13:00:00Z',
@@ -171,6 +180,8 @@ const User = {
         email: clean.email,
         password_hash: passwordHash,
         role,
+        reset_token: null,
+        reset_token_expires: null,
         graduation_year: clean.graduation_year,
         department: clean.department,
         created_at: new Date().toISOString(),
@@ -255,6 +266,75 @@ const User = {
       return { user: res.rows[0] };
     } catch {
       user.role = role;
+      return { user };
+    }
+  },
+
+  async createPasswordResetToken(email) {
+    const user = await this.findByEmail(email);
+    if (!user) return { notFound: true };
+
+    const token = crypto.randomBytes(24).toString('hex');
+    const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour
+
+    try {
+      const res = await db.query(
+        'UPDATE users SET reset_token = $1, reset_token_expires = $2 WHERE id = $3 RETURNING *',
+        [token, expires, user.id]
+      );
+      return { user: res.rows[0], token, expires };
+    } catch {
+      user.reset_token = token;
+      user.reset_token_expires = expires;
+      return { user, token, expires };
+    }
+  },
+
+  async findByResetToken(token) {
+    if (!token) return null;
+    const cleanToken = String(token).trim();
+    const now = Date.now();
+
+    try {
+      const res = await db.query(
+        'SELECT * FROM users WHERE reset_token = $1 AND reset_token_expires > NOW()',
+        [cleanToken]
+      );
+      return res.rows[0] || null;
+    } catch {
+      return (
+        inMemoryUsers.find(
+          (u) =>
+            u.reset_token === cleanToken &&
+            u.reset_token_expires &&
+            new Date(u.reset_token_expires).getTime() > now
+        ) || null
+      );
+    }
+  },
+
+  async resetPasswordWithToken(token, newPassword) {
+    if (!newPassword || String(newPassword).trim().length < 6) {
+      return { errors: ['New password must be at least 6 characters'] };
+    }
+
+    const user = await this.findByResetToken(token);
+    if (!user) {
+      return { invalidToken: true, errors: ['Password reset token is invalid or has expired'] };
+    }
+
+    const passwordHash = hashPassword(String(newPassword).trim());
+
+    try {
+      const res = await db.query(
+        'UPDATE users SET password_hash = $1, reset_token = NULL, reset_token_expires = NULL WHERE id = $2 RETURNING *',
+        [passwordHash, user.id]
+      );
+      return { user: res.rows[0] };
+    } catch {
+      user.password_hash = passwordHash;
+      user.reset_token = null;
+      user.reset_token_expires = null;
       return { user };
     }
   },

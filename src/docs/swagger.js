@@ -33,7 +33,6 @@ const badRequest = { description: '400 Bad Request / Validation Error', content:
 const unauthorized = { description: '401 Unauthorized - Authentication token required', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
 const forbidden = { description: '403 Forbidden - Admin role required', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
 const notFound = { description: '404 Guardian - Resource Not Found', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
-const serverError = { description: '5xx Guardian - Internal Server Error', content: json({ $ref: '#/components/schemas/ErrorResponse' }) };
 
 const user = { $ref: '#/components/schemas/User' };
 const announcement = { $ref: '#/components/schemas/Announcement' };
@@ -49,14 +48,12 @@ const updateAnnouncementBody = { required: true, content: json({ $ref: '#/compon
 const createJobBody = { required: true, content: json({ $ref: '#/components/schemas/JobPostingCreate' }) };
 const updateJobBody = { required: true, content: json({ $ref: '#/components/schemas/JobPostingUpdate' }) };
 
-const text = (description) => ({ description, content: { 'text/plain': { schema: { type: 'string' } } } });
-
 module.exports = {
   openapi: '3.0.0',
   info: {
     title: 'Istanbul University MIS Alumni Tracking API',
-    version: '0.7.0',
-    description: 'REST API, Web Controllers, JWT Authentication, and RBAC Administration for the IU MIS Alumni Network.',
+    version: '0.8.0',
+    description: 'Layered Express API (Controller -> Service -> Provider) with JWT Auth, RBAC Admin Panel, Mailtrap.io Mailing, and Open-Meteo Weather integration.',
   },
   servers: [{ url: 'http://localhost:3000' }],
   paths: {
@@ -64,7 +61,7 @@ module.exports = {
     '/api/auth/register': {
       post: {
         tags: ['Authentication'],
-        summary: 'Register a new alumni account',
+        summary: 'Register a new alumni account & dispatch Welcome Email via Mailtrap',
         requestBody: {
           required: true,
           content: json({
@@ -79,7 +76,7 @@ module.exports = {
             },
           }),
         },
-        responses: { 201: ok('Registration successful', { type: 'object', properties: { token: { type: 'string' }, user } }), 400: badRequest },
+        responses: { 201: ok('Registration successful & welcome email sent', { type: 'object', properties: { token: { type: 'string' }, user } }), 400: badRequest },
       },
     },
     '/api/auth/login': {
@@ -98,6 +95,41 @@ module.exports = {
           }),
         },
         responses: { 200: ok('Login successful', { type: 'object', properties: { token: { type: 'string' }, user } }), 401: unauthorized },
+      },
+    },
+    '/api/auth/forgot-password': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Generate reset token and dispatch Password Reset email via Mailtrap',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['email'],
+            properties: {
+              email: { type: 'string', example: 'ayse@example.com' },
+            },
+          }),
+        },
+        responses: { 200: ok('Password reset email dispatched'), 400: badRequest, 404: notFound },
+      },
+    },
+    '/api/auth/reset-password': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Reset user password using valid token from email',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['token', 'password'],
+            properties: {
+              token: { type: 'string', example: 'a1b2c3d4e5f6...' },
+              password: { type: 'string', example: 'newSecurePass123' },
+            },
+          }),
+        },
+        responses: { 200: ok('Password updated', { type: 'object', properties: { message: { type: 'string' }, user } }), 400: badRequest },
       },
     },
     '/api/auth/me': {
@@ -151,6 +183,51 @@ module.exports = {
         responses: { 200: ok('User deleted'), 401: unauthorized, 403: forbidden, 404: notFound },
       },
     },
+    '/api/admin/mail-test': {
+      post: {
+        tags: ['Administration', 'External Services'],
+        summary: 'Send a Mailtrap test email via MailService -> MailtrapProvider (Admin only)',
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['to'],
+            properties: {
+              to: { type: 'string', example: 'oe.ozzdemir@gmail.com' },
+              subject: { type: 'string', example: 'Mailtrap Test from Swagger' },
+              message: { type: 'string', example: 'Testing Mailtrap integration through Admin API.' },
+            },
+          }),
+        },
+        responses: { 200: ok('Test email dispatched'), 400: badRequest, 401: unauthorized, 403: forbidden },
+      },
+    },
+
+    // External Services API (Week 08)
+    '/api/services/status': {
+      get: {
+        tags: ['External Services'],
+        summary: 'Inspect configured external services (MailService & WeatherService)',
+        responses: { 200: ok('External services status') },
+      },
+    },
+    '/api/services/weather': {
+      get: {
+        tags: ['External Services'],
+        summary: 'Fetch live city weather via WeatherService -> OpenMeteoProvider',
+        parameters: [
+          {
+            name: 'city',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', default: 'Istanbul' },
+            description: 'City name to query (e.g. Istanbul, Ankara, London)',
+          },
+        ],
+        responses: { 200: ok('Live weather metrics'), 404: notFound },
+      },
+    },
 
     // Health
     '/api/health': {
@@ -158,12 +235,14 @@ module.exports = {
     },
 
     // Web Pages
-    '/': { get: { tags: ['Web Pages'], summary: 'Portal Homepage with Design Tokens & Anchors', responses: { 200: html('Overview page') } } },
-    '/register': { get: { tags: ['Web Pages'], summary: 'Alumni Registration Form', responses: { 200: html('Register form') } } },
+    '/': { get: { tags: ['Web Pages'], summary: 'Portal Homepage with Campus Weather Widget', responses: { 200: html('Overview page') } } },
+    '/register': { get: { tags: ['Web Pages'], summary: 'Alumni Registration Form (sends welcome mail)', responses: { 200: html('Register form') } } },
     '/login': { get: { tags: ['Web Pages'], summary: 'Alumni Login Form', responses: { 200: html('Login form') } } },
+    '/forgot-password': { get: { tags: ['Web Pages'], summary: 'Password Recovery Request Form', responses: { 200: html('Forgot password form') } } },
+    '/reset-password/{token}': { get: { tags: ['Web Pages'], summary: 'Reset Password Form', parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: html('Reset password form') } } },
     '/logout': { get: { tags: ['Web Pages'], summary: 'Logout and redirect', responses: { 303: redirect } } },
     '/profile': { get: { tags: ['Web Pages'], summary: 'User Profile & My Job Postings', responses: { 200: html('Profile view'), 303: redirect } } },
-    '/admin': { get: { tags: ['Web Pages'], summary: 'Administrative Control Panel', responses: { 200: html('Admin view'), 403: forbidden } } },
+    '/admin': { get: { tags: ['Web Pages'], summary: 'Admin Control Panel with Mailtrap Test & Weather Tester', responses: { 200: html('Admin view'), 403: forbidden } } },
     '/users': {
       get: { tags: ['Web Users'], summary: 'HTML Alumni Directory', responses: { 200: html('List with add form') } },
       post: { tags: ['Web Users'], summary: 'Create user via web form', requestBody: formBody, responses: { 303: redirect, 400: badRequest } },
@@ -266,7 +345,7 @@ module.exports = {
           error: { type: 'string', example: 'Not Found' },
           reason: { type: 'string', example: 'The requested resource was not found on this server.' },
           status: { type: 'integer', example: 404 },
-          timestamp: { type: 'string', example: '2026-11-29T14:20:00.000Z' },
+          timestamp: { type: 'string', example: '2026-12-02T19:00:00.000Z' },
           detail: { type: 'array', items: { type: 'string' } },
         },
       },

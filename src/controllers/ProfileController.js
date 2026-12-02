@@ -12,12 +12,19 @@ const ProfileController = {
 
       const myJobs = await JobPosting.all({ user_id: user.id });
 
+      let success = null;
+      if (req.query.updated === '1') {
+        success = 'Profile updated successfully.';
+      } else if (req.query.welcome === '1') {
+        success = `Welcome ${user.name}! A confirmation email has been sent to ${user.email}.`;
+      }
+
       res.render('profile/index', {
         title: 'My Profile',
         user: User.sanitize(user),
         myJobs,
         errors: [],
-        success: req.query.updated === '1' ? 'Profile updated successfully.' : null,
+        success,
       });
     } catch (err) {
       next(err);

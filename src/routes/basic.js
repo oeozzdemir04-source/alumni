@@ -2,17 +2,22 @@ const express = require('express');
 const User = require('../models/User');
 const Announcement = require('../models/Announcement');
 const JobPosting = require('../models/JobPosting');
+const WeatherService = require('../services/WeatherService');
 const router = express.Router();
 
 router.get('/', async (req, res, next) => {
   try {
-    const users = await User.all();
-    const announcements = await Announcement.all();
-    const jobs = await JobPosting.all();
+    const [users, announcements, jobs, campusWeather] = await Promise.all([
+      User.all(),
+      Announcement.all(),
+      JobPosting.all(),
+      WeatherService.getCampusWeather(),
+    ]);
     res.render('home', {
       total: users.length,
       totalAnnouncements: announcements.length,
       totalJobs: jobs.length,
+      campusWeather,
     });
   } catch (err) {
     next(err);

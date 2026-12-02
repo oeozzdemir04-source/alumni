@@ -2,8 +2,8 @@
 <main class="page narrow">
   <div class="eyebrow">Job Posting #<%= job.id %> &middot; <%= job.city || 'Remote / Unspecified' %></div>
   <h1 style="font-size: 32px;"><%= job.title %></h1>
-  
-  <div style="display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14.5px; margin-bottom: 24px;">
+
+  <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 14.5px; margin-bottom: 20px;">
     <span>Company: <strong style="color: var(--ink);"><%= job.company %></strong></span>
     <span>&middot;</span>
     <span>Location: <strong><%= job.city || 'Remote' %></strong></span>
@@ -12,6 +12,26 @@
       <span>Posted by Alumnus #<%= job.user_id %></span>
     <% } %>
   </div>
+
+  <% if (typeof cityWeather !== 'undefined' && cityWeather && !cityWeather.error) { %>
+    <div class="facts" style="padding: 14px 20px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: var(--surface-muted);">
+      <div>
+        <span style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand); font-weight: 700;">Live Office Location Weather (Open-Meteo)</span>
+        <div style="font-weight: 600; color: var(--ink); font-size: 15px; margin-top: 2px;">
+          <%= cityWeather.icon %> <%= cityWeather.city %><% if (cityWeather.country) { %>, <%= cityWeather.country %><% } %> &mdash;
+          <% if (cityWeather.temperature !== null && cityWeather.temperature !== undefined) { %>
+            <%= cityWeather.temperature %>&deg;C &middot;
+          <% } %>
+          <%= cityWeather.condition %>
+        </div>
+      </div>
+      <% if (cityWeather.humidity !== undefined) { %>
+        <div style="font-size: 12.5px; color: var(--muted);">
+          Humidity: <strong><%= cityWeather.humidity %>%</strong> &middot; Wind: <strong><%= cityWeather.windSpeed %> km/h</strong>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
 
   <% if (job.description) { %>
     <div class="facts" style="padding: 24px; line-height: 1.7; font-size: 15px; white-space: pre-wrap; margin-bottom: 28px;">

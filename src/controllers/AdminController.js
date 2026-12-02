@@ -1,6 +1,8 @@
 const User = require('../models/User');
 const Announcement = require('../models/Announcement');
 const JobPosting = require('../models/JobPosting');
+const MailService = require('../services/MailService');
+const WeatherService = require('../services/WeatherService');
 const { generateToken } = require('../middlewares/auth');
 
 const AdminController = {
@@ -14,6 +16,12 @@ const AdminController = {
       const totalAdmins = users.filter((u) => u.role === 'admin').length;
       const totalGraduates = users.filter((u) => u.role !== 'admin').length;
 
+      const mailStatus = MailService.getStatus();
+      const recentMails = MailService.getRecentMails();
+      const weatherStatus = WeatherService.getStatus();
+      const weatherCity = (req.query.city || 'Istanbul').trim();
+      const weatherPreview = await WeatherService.getCityWeather(weatherCity);
+
       res.render('admin/index', {
         title: 'Admin Control Center',
         users: users.map(User.sanitize),
@@ -24,7 +32,48 @@ const AdminController = {
           totalAnnouncements: announcements.length,
           totalJobs: jobs.length,
         },
+        mailStatus,
+        recentMails,
+        weatherStatus,
+        weatherPreview,
+        weatherCity,
+        mailFeedback: req.query.mailSent
+          ? { type: 'success', text: req.query.mailSent }
+          : req.query.mailError
+            ? { type: 'error', text: req.query.mailError }
+            : null,
       });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // POST /admin/mail-test -> Controller -> MailService -> MailtrapProvider (Week 08 Item 4)
+  async sendMailTest(req, res, next) {
+    try {
+      const { to, subject, message } = req.body;
+      const recipient = (to || (req.user && req.user.email) || '').trim();
+
+      if (!recipient) {
+        return res.redirect(303, '/admin?mailError=' + encodeURIComponent('Recipient email address is required.'));
+      }
+
+      const result = await MailService.sendTestEmail({
+        to: recipient,
+        subject,
+        message,
+        triggeredBy: req.user ? `${req.user.name} (${req.user.email})` : 'Admin Panel',
+      });
+
+      if (!result.ok) {
+        return res.redirect(
+          303,
+          '/admin?mailError=' + encodeURIComponent(`Mail delivery failed: ${result.error}`)
+        );
+      }
+
+      const msg = `Test email sent to ${recipient} via ${result.provider} (${result.mode}) [ID: ${result.messageId}]`;
+      return res.redirect(303, '/admin?mailSent=' + encodeURIComponent(msg));
     } catch (err) {
       next(err);
     }
@@ -67,7 +116,7 @@ const AdminController = {
     }
   },
 
-  // POST /admin/claim-admin -> "assign admin role to you" (Whiteboard Item 5)
+  // POST /admin/claim-admin -> "assign admin role to you" (Whiteboard Week 07 Item 5)
   async claimAdmin(req, res, next) {
     try {
       if (!req.user) {
@@ -133,6 +182,35 @@ const AdminController = {
         return res.status(404).json({ error: 'User not found' });
       }
       res.json({ message: 'User deleted successfully' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // POST /api/admin/mail-test
+  async apiMailTest(req, res, next) {
+    try {
+      const { to, subject, message } = req.body;
+      const recipient = (to || (req.user && req.user.email) || '').trim();
+      if (!recipient) {
+        return res.status(400).json({ error: 'Recipient email (to) is required' });
+      }
+
+      const result = await MailService.sendTestEmail({
+        to: recipient,
+        subject,
+        message,
+        triggeredBy: req.user ? req.user.email : 'API Admin',
+      });
+
+      if (!result.ok) {
+        return res.status(502).json({ error: 'Mail delivery failed', detail: result.error });
+      }
+
+      res.json({
+        message: 'Test email dispatched successfully',
+        delivery: result,
+      });
     } catch (err) {
       next(err);
     }

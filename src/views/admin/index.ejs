@@ -4,10 +4,10 @@
   <div class="hero-banner" style="background: linear-gradient(135deg, #fdf2f4 0%, #fceed3 100%); border-left: 6px solid var(--brand);">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
       <div>
-        <span class="eyebrow" style="color: #991b1b;">System Administration &middot; Week 07</span>
+        <span class="eyebrow" style="color: #991b1b;">System Administration &middot; External Services &amp; RBAC</span>
         <h1 class="hero-title" style="margin-bottom: 8px;">Admin Control Center</h1>
         <p class="lead" style="margin-bottom: 0;">
-          Manage registered graduates, assign system roles, grant or revoke administrative access, and oversee departmental resources.
+          Manage registered graduates, assign system roles, test Mailtrap SMTP delivery, and inspect integrated external services.
         </p>
       </div>
 
@@ -20,6 +20,15 @@
     </div>
   </div>
 
+  <!-- Feedback Banner for Mail Test -->
+  <% if (typeof mailFeedback !== 'undefined' && mailFeedback) { %>
+    <% if (mailFeedback.type === 'success') { %>
+      <div class="success-alert">&#10003; <%= mailFeedback.text %></div>
+    <% } else { %>
+      <div class="problem"><strong>Error:</strong> <%= mailFeedback.text %></div>
+    <% } %>
+  <% } %>
+
   <!-- Metric Statistics -->
   <div class="metrics-grid-4">
     <div class="metric-card">
@@ -27,7 +36,7 @@
       <div>
         <div class="figure"><%= stats.totalUsers %></div>
         <div class="metric-label">Total Users</div>
-        <p class="metric-desc">Registered graduates & staff</p>
+        <p class="metric-desc">Registered graduates &amp; staff</p>
       </div>
     </div>
 
@@ -58,6 +67,182 @@
       </div>
     </div>
   </div>
+
+  <!-- External Services Section (Week 08: Controller -> Service -> Provider) -->
+  <div class="head">
+    <div>
+      <span class="eyebrow">External Services (Controller &rarr; Service &rarr; Provider)</span>
+      <h1>Mailtrap Test &amp; Weather Service</h1>
+    </div>
+    <span class="count-badge">2 Active Integrations</span>
+  </div>
+
+  <div class="portal-grid" style="margin-bottom: 36px; align-items: start;">
+    <!-- 1) Mailtrap Mail Test Panel (Whiteboard Item 4) -->
+    <div class="formbox" style="max-width: 100%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+        <div>
+          <span class="eyebrow" style="margin-bottom: 2px;">Out Service #1 &middot; Mailing</span>
+          <h2 style="font-size: 22px; margin: 0;">Mailtrap.io Mail Test</h2>
+        </div>
+        <% if (mailStatus.configured) { %>
+          <span class="tag" style="background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac;">&#9679; Mailtrap SMTP Live</span>
+        <% } else { %>
+          <span class="tag" style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;">&#9679; Local Sandbox Mode</span>
+        <% } %>
+      </div>
+
+      <p style="font-size: 13px; color: var(--muted); margin-top: 0; margin-bottom: 14px;">
+        Pipeline: <code>AdminController &rarr; MailService &rarr; MailtrapProvider</code><br/>
+        Host: <code><%= mailStatus.host %>:<%= mailStatus.port %></code>
+      </p>
+
+      <form action="/admin/mail-test" method="POST" class="stack">
+        <div>
+          <label for="mail_to">Recipient Email *</label>
+          <input
+            id="mail_to"
+            name="to"
+            type="email"
+            placeholder="test@istanbul.edu.tr"
+            value="<%= currentUser ? currentUser.email : 'oe.ozzdemir@gmail.com' %>"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="mail_subject">Subject</label>
+          <input
+            id="mail_subject"
+            name="subject"
+            type="text"
+            value="Mailtrap Integration Test - IU MIS Alumni"
+          />
+        </div>
+
+        <div>
+          <label for="mail_message">Message Body</label>
+          <textarea
+            id="mail_message"
+            name="message"
+            rows="3"
+            placeholder="Enter a test message..."
+          >Hello from the Istanbul University MIS Alumni Admin Panel! Mailtrap SMTP integration is working properly.</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-fill" style="margin-top: 12px;">
+          &#9993; Send Test Email via Mailtrap &rarr;
+        </button>
+      </form>
+    </div>
+
+    <!-- 2) Second External Service: Open-Meteo Weather & Geocoding (Whiteboard Item 6) -->
+    <div class="formbox" style="max-width: 100%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+        <div>
+          <span class="eyebrow" style="margin-bottom: 2px;">Out Service #2 &middot; Public API</span>
+          <h2 style="font-size: 22px; margin: 0;">Open-Meteo Campus &amp; City Weather</h2>
+        </div>
+        <span class="tag" style="background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac;">&#9679; No Key Required</span>
+      </div>
+
+      <p style="font-size: 13px; color: var(--muted); margin-top: 0; margin-bottom: 16px;">
+        Pipeline: <code>Controller &rarr; WeatherService &rarr; OpenMeteoProvider</code><br/>
+        Powers live Beyazıt Campus conditions and Career Board job city weather.
+      </p>
+
+      <form action="/admin" method="GET" style="display: flex; gap: 8px; margin-bottom: 18px;">
+        <input
+          name="city"
+          type="text"
+          value="<%= weatherCity %>"
+          placeholder="Try Istanbul, Ankara, London, Berlin..."
+          style="flex: 1;"
+        />
+        <button type="submit" class="btn btn-line" style="margin-top: 0;">Check City</button>
+      </form>
+
+      <% if (weatherPreview && !weatherPreview.error) { %>
+        <div style="background: var(--surface-muted); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 18px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <div>
+              <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--brand); letter-spacing: 0.06em;">
+                <%= weatherPreview.city %><% if (weatherPreview.country) { %>, <%= weatherPreview.country %><% } %>
+              </div>
+              <div style="font-family: 'Newsreader', serif; font-size: 36px; font-weight: 700; color: var(--ink); line-height: 1.15;">
+                <%= weatherPreview.icon %>
+                <% if (weatherPreview.temperature !== null && weatherPreview.temperature !== undefined) { %>
+                  <%= weatherPreview.temperature %>&deg;C
+                <% } %>
+              </div>
+              <div style="font-size: 14px; font-weight: 600; color: var(--body);"><%= weatherPreview.condition %></div>
+            </div>
+            <div style="text-align: right; font-size: 12.5px; color: var(--muted);">
+              <% if (weatherPreview.humidity !== undefined) { %>
+                <div>Humidity: <strong><%= weatherPreview.humidity %>%</strong></div>
+              <% } %>
+              <% if (weatherPreview.windSpeed !== undefined) { %>
+                <div>Wind: <strong><%= weatherPreview.windSpeed %> km/h</strong></div>
+              <% } %>
+              <div>Source: <code><%= weatherPreview.source %></code></div>
+            </div>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="problem" style="margin-bottom: 0;">
+          <%= weatherPreview ? weatherPreview.error : 'Unable to fetch weather data.' %>
+        </div>
+      <% } %>
+
+      <div style="margin-top: 14px; font-size: 12.5px; color: var(--muted);">
+        API Endpoint: <a href="/api/services/weather?city=<%= encodeURIComponent(weatherCity) %>" target="_blank"><code>GET /api/services/weather?city=<%= weatherCity %></code></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Outbound Email Log -->
+  <% if (recentMails && recentMails.length > 0) { %>
+    <div class="head">
+      <div>
+        <span class="eyebrow">MailService Delivery Audit</span>
+        <h1>Recent Outbound Emails</h1>
+      </div>
+      <span class="count-badge"><%= recentMails.length %> Dispatched (Logged to logs/mail.logs)</span>
+    </div>
+
+    <div class="table-container" style="margin-bottom: 40px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Type</th>
+            <th>Recipient</th>
+            <th>Subject</th>
+            <th>Mode</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% recentMails.forEach(m => { %>
+            <tr>
+              <td style="font-size: 12.5px; color: var(--muted); white-space: nowrap;"><%= m.timestamp.replace('T', ' ').slice(0, 19) %></td>
+              <td><span class="tag highlight"><%= m.type %></span></td>
+              <td><code><%= m.to %></code></td>
+              <td style="font-weight: 500; color: var(--ink);"><%= m.subject %></td>
+              <td><code><%= m.mode %></code></td>
+              <td>
+                <% if (m.status === 'sent') { %>
+                  <span class="tag" style="background: var(--ok-bg); color: var(--ok);">Sent</span>
+                <% } else { %>
+                  <span class="tag role-admin">Failed</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
 
   <!-- User Role Management Table -->
   <div class="head">

@@ -3,10 +3,21 @@
   <!-- Hero Section -->
   <section class="banner hero-banner">
     <div class="hero-content">
-      <div class="badge-pill">
-        <span class="pulse-dot"></span>
-        <span>Istanbul University &middot; Faculty of Economics &middot; MIS</span>
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+        <div class="badge-pill" style="margin-bottom: 0;">
+          <span class="pulse-dot"></span>
+          <span>Istanbul University &middot; Faculty of Economics &middot; MIS</span>
+        </div>
+
+        <% if (typeof campusWeather !== 'undefined' && campusWeather && !campusWeather.error) { %>
+          <div class="badge-pill" style="margin-bottom: 0; color: var(--ink);" title="Live weather via Open-Meteo External Service">
+            <span><%= campusWeather.icon %> Beyazıt Campus (<%= campusWeather.city %>):</span>
+            <strong><%= campusWeather.temperature %>&deg;C</strong>
+            <span style="color: var(--muted); font-weight: 500;">&middot; <%= campusWeather.condition %></span>
+          </div>
+        <% } %>
       </div>
+
       <h1 class="hero-title">Where Ambition Meets Heritage</h1>
       <p class="lead">
         The official digital network connecting Istanbul University Management Information Systems graduates,
@@ -33,7 +44,7 @@
       <div class="metric-details">
         <div class="figure"><%= total %></div>
         <div class="metric-label">Registered Alumni</div>
-        <p class="metric-desc">Graduates connected across international tech & business sectors.</p>
+        <p class="metric-desc">Graduates connected across international tech &amp; business sectors.</p>
       </div>
     </div>
 
@@ -65,7 +76,7 @@
     <div class="section-header">
       <div class="eyebrow">Explore Portals</div>
       <h2>Core Platform Services</h2>
-      <p class="lead">Built on modern MVC architecture with full PostgreSQL persistence and OpenAPI specification.</p>
+      <p class="lead">Built on layered MVC + Service/Provider architecture with PostgreSQL persistence, Mailtrap mailing, and Open-Meteo integration.</p>
     </div>
 
     <div class="portal-grid">
@@ -86,14 +97,14 @@
       <a class="portal-card" href="/jobs">
         <div class="portal-tag">Opportunity</div>
         <h3>Career Board</h3>
-        <p>Discover open positions in software development, data analytics, and IT consulting.</p>
+        <p>Discover open positions in software development, data analytics, and IT consulting with live city weather.</p>
         <div class="card-arrow">Explore Jobs &rarr;</div>
       </a>
 
       <a class="portal-card" href="/api/swagger">
         <div class="portal-tag">Developer</div>
-        <h3>RESTful API & Docs</h3>
-        <p>Interactive Swagger UI documentation exposing all endpoints with input validation and schema definitions.</p>
+        <h3>RESTful API &amp; Docs</h3>
+        <p>Interactive Swagger UI documentation exposing all endpoints, auth flows, and external services.</p>
         <div class="card-arrow">Open Swagger &rarr;</div>
       </a>
     </div>

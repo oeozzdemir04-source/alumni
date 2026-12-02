@@ -1,3 +1,9 @@
+try {
+  require('dotenv').config();
+} catch {
+  // dotenv optional in environments where env vars are injected externally
+}
+
 const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');

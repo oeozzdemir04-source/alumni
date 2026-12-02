@@ -9,6 +9,12 @@
     </p>
   </div>
 
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div class="success-alert">
+      &#10003; <%= success %>
+    </div>
+  <% } %>
+
   <% if (errors && errors.length) { %>
     <div class="problem">
       <ul>
@@ -37,7 +43,10 @@
       </div>
 
       <div>
-        <label for="password">Password</label>
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <label for="password">Password</label>
+          <a href="/forgot-password" style="font-size: 12.5px; font-weight: 600;">Forgot password?</a>
+        </div>
         <input
           id="password"
           name="password"

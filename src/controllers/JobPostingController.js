@@ -1,4 +1,5 @@
 const JobPosting = require('../models/JobPosting');
+const WeatherService = require('../services/WeatherService');
 
 const notFound = (res, id) =>
   res.status(404).render('404', {
@@ -22,7 +23,11 @@ const JobPostingController = {
   // POST /jobs -> create
   async create(req, res, next) {
     try {
-      const { errors } = await JobPosting.create(req.body);
+      const payload = { ...req.body };
+      if (!payload.user_id && req.user) {
+        payload.user_id = req.user.id;
+      }
+      const { errors } = await JobPosting.create(payload);
       if (errors) {
         const jobs = await JobPosting.all();
         return res.status(400).render('jobs/index', { jobs, errors, form: req.body });
@@ -33,12 +38,13 @@ const JobPostingController = {
     }
   },
 
-  // GET /jobs/:id -> detail
+  // GET /jobs/:id -> detail + live city weather via WeatherService -> OpenMeteoProvider
   async get(req, res, next) {
     try {
       const job = await JobPosting.find(req.params.id);
       if (!job) return notFound(res, req.params.id);
-      res.render('jobs/show', { job });
+      const cityWeather = job.city ? await WeatherService.getCityWeather(job.city) : null;
+      res.render('jobs/show', { job, cityWeather });
     } catch (err) {
       next(err);
     }
